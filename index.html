@@ -1,0 +1,656 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Solar Payback Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: ledger page. Hero payback meter, four figures, charts (payback, spend vs last year, generation, savings), then the entry form and history, then last year's bills and costs. */
+:root{
+  --bg:#edf1f4; --surface:#ffffff; --surface2:#e3e9ee; --line:#cfd8df;
+  --ink:#15242f; --ink2:#53636f;
+  --sun:#d98a00; --sun-soft:#fbeccb;
+  --tank:#17798c; --tank-soft:#d4eaef;
+  --past:#9aa9b4;
+  --good:#1d7a4d; --bad:#b3372b;
+  --head:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1920; --surface:#15252e; --surface2:#1c313c; --line:#2a424f;
+  --ink:#e6eef2; --ink2:#93a8b4;
+  --sun:#f2b134; --sun-soft:#3b2f12;
+  --tank:#4cc0d6; --tank-soft:#123a44;
+  --past:#5d7585;
+  --good:#52c488; --bad:#ef7b6e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1920; --surface:#15252e; --surface2:#1c313c; --line:#2a424f;
+  --ink:#e6eef2; --ink2:#93a8b4;
+  --sun:#f2b134; --sun-soft:#3b2f12;
+  --tank:#4cc0d6; --tank-soft:#123a44;
+  --past:#5d7585;
+  --good:#52c488; --bad:#ef7b6e; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance;font-weight:600}
+h1{font-size:1.6rem;letter-spacing:-.01em}
+h2{font-size:1.05rem}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--ink2)}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+header p{margin:4px 0 0;color:var(--ink2)}
+.banner{background:var(--sun-soft);border:1px solid var(--sun);padding:10px 14px;border-radius:6px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner[hidden]{display:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{background:var(--ink);color:var(--bg);border:0;padding:9px 16px;border-radius:6px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:4px 10px;font-size:.82rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--tank);outline-offset:2px}
+
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:center}
+.hero .big{font-family:var(--head);font-size:4rem;line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hero .big small{font-size:1.6rem;color:var(--ink2);font-weight:500}
+.meter{height:14px;border-radius:7px;background:var(--surface2);overflow:hidden;margin:14px 0 8px;display:flex}
+.meter i{display:block;height:100%}
+.meter .s{background:var(--sun)} .meter .h{background:var(--tank)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--ink2);font-size:.82rem;margin:0 0 8px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.eta{font-family:var(--head);font-size:1.5rem;margin:2px 0}
+.hint{color:var(--ink2);font-size:.85rem;margin:0}
+
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.tile .v{font-family:var(--head);font-size:1.6rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .s{color:var(--ink2);font-size:.8rem}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tabs{display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:8px;flex-wrap:wrap}
+.tabs button{background:transparent;border:0;padding:6px 12px;border-radius:6px;font-size:.88rem;color:var(--ink2)}
+.tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.chartbox{overflow-x:auto}
+svg.chart{width:100%;min-width:520px;height:auto;display:block}
+svg.chart text{fill:var(--ink2);font-size:11px;font-family:var(--body)}
+svg.chart .grid{stroke:var(--line);stroke-width:1}
+svg.chart .axis{stroke:var(--ink2);stroke-width:1}
+svg.chart .cost{stroke:var(--bad);stroke-width:1.5;stroke-dasharray:5 4;fill:none}
+svg.chart .actual{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+svg.chart .proj{fill:none;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round}
+svg.chart .area{opacity:.14}
+svg.chart .costlbl{fill:var(--bad);font-weight:600}
+.grid2 svg.chart{min-width:420px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+
+.cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--ink2);min-width:0;justify-content:flex-end}
+input{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;color:var(--ink)}
+form{display:flex;flex-direction:column;gap:10px}
+.note{font-size:.78rem;color:var(--ink2);margin:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:640px}
+th{font-weight:600;color:var(--ink2);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{text-align:right;padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+td.act{white-space:nowrap}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:24px;text-align:center;color:var(--ink2)}
+.empty h3{color:var(--ink);margin-bottom:6px}
+details summary{cursor:pointer;font-family:var(--head);font-weight:600}
+details .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.base{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin:12px 0}
+.base .cell{display:grid;grid-template-columns:44px 1fr 1fr;gap:6px;align-items:center}
+.base .cell span{font-size:.85rem;color:var(--ink2)}
+.status{font-size:.82rem;color:var(--ink2)}
+.status.err{color:var(--bad)}
+@media (max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.base{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .cols{grid-template-columns:1fr}
+  .hero .big{font-size:3.2rem}
+  details .row3{grid-template-columns:1fr}
+}
+@media (max-width:480px){.tiles{grid-template-columns:1fr}.base{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.meter i{transition:width .5s ease}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Solar + heat pump hot water</div>
+      <h1>Solar Payback Tracker</h1>
+      <p>What you spend on energy now, against the same month before solar.</p>
+    </div>
+    <div id="status" class="status" role="status"></div>
+  </header>
+
+  <div id="demoBanner" class="banner" hidden>
+    <span>Showing example numbers, not yours. Nothing here is saved.</span>
+    <button class="btn small ghost" id="demoOff" type="button">Back to my data</button>
+  </div>
+
+  <section class="hero" aria-label="Payback progress">
+    <div>
+      <div class="eyebrow">Paid back so far</div>
+      <div class="big"><span id="pct">0</span><small>%</small></div>
+      <p class="hint" id="pctSub">Add your system costs and first month to start.</p>
+    </div>
+    <div>
+      <div class="eyebrow">Estimated break-even</div>
+      <div class="eta" id="eta">Not enough data yet</div>
+      <p class="hint" id="etaSub"></p>
+      <div class="meter" aria-hidden="true"><i class="s" id="mS" style="width:0"></i><i class="h" id="mH" style="width:0"></i></div>
+      <div class="legend"><span><b style="background:var(--sun)"></b>Solar share <span id="lgS">$0</span></span><span><b style="background:var(--tank)"></b>Gas switch share <span id="lgH">$0</span></span></div>
+      <p class="hint" id="basis"></p>
+    </div>
+  </section>
+
+  <section class="tiles" aria-label="Key figures">
+    <div class="tile"><div class="eyebrow" id="t1l">Latest month</div><div class="v" id="t1">-</div><div class="s" id="t1s">&nbsp;</div></div>
+    <div class="tile"><div class="eyebrow">Total saved to date</div><div class="v" id="t2">-</div><div class="s" id="t2s">&nbsp;</div></div>
+    <div class="tile"><div class="eyebrow">Solar and switch, modelled</div><div class="v" id="t3">-</div><div class="s" id="t3s">&nbsp;</div></div>
+    <div class="tile"><div class="eyebrow">Solar used at home</div><div class="v" id="t4">-</div><div class="s">of what is generated; the rest is exported</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Savings against cost</h2>
+      <div class="tabs" role="group" aria-label="Chart view">
+        <button type="button" data-tab="all" aria-pressed="true">Everything</button>
+        <button type="button" data-tab="solar" aria-pressed="false">Solar (modelled)</button>
+        <button type="button" data-tab="switch" aria-pressed="false">Hot water switch (modelled)</button>
+      </div>
+    </div>
+    <div class="chartbox"><svg id="chart" class="chart" viewBox="0 0 720 300" role="img" aria-label="Cumulative savings against system cost"></svg></div>
+    <p class="note" id="chartNote"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Energy spend, this year against last year</h2>
+      <div class="legend" style="margin:0"><span><b style="background:var(--past)"></b>Same month last year</span><span><b style="background:var(--tank)"></b>Now</span></div></div>
+    <div class="chartbox"><svg id="spendChart" class="chart" viewBox="0 0 720 280" role="img" aria-label="Monthly energy spend now against the same month last year"></svg></div>
+    <p class="note" id="spendNote"></p>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <div class="panel-head"><h2>Where the solar went</h2>
+        <div class="legend" style="margin:0"><span><b style="background:var(--sun)"></b>Used at home</span><span><b style="background:var(--past)"></b>Exported</span></div></div>
+      <div class="chartbox"><svg id="genChart" class="chart" viewBox="0 0 720 260" role="img" aria-label="Monthly generation split into used at home and exported"></svg></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Modelled savings each month</h2>
+        <div class="legend" style="margin:0"><span><b style="background:var(--sun)"></b>Solar</span><span><b style="background:var(--tank)"></b>Gas switch</span></div></div>
+      <div class="chartbox"><svg id="savChart" class="chart" viewBox="0 0 720 260" role="img" aria-label="Monthly modelled savings from solar and the gas switch"></svg></div>
+    </section>
+  </div>
+
+  <div class="cols">
+    <section class="panel">
+      <h2 id="formTitle" style="margin-bottom:12px">Add a month</h2>
+      <form id="entryForm">
+        <label>Month<input id="fMonth" type="month" required></label>
+        <div class="row">
+          <label>Generated (kWh)<input id="fGen" type="number" step="0.1" min="0" required></label>
+          <label>Exported (kWh)<input id="fExp" type="number" step="0.1" min="0" required></label>
+        </div>
+        <div class="row">
+          <label>Imported (kWh)<input id="fImp" type="number" step="0.1" min="0" required></label>
+          <label>Heat pump + induction use (kWh, estimate)<input id="fExtra" type="number" step="0.1" min="0" value="0"></label>
+        </div>
+        <div class="row">
+          <label>Import rate (c/kWh, incl GST)<input id="fIR" type="number" step="0.01" min="0" required></label>
+          <label>Export rate (c/kWh)<input id="fER" type="number" step="0.01" min="0" required></label>
+        </div>
+        <div class="row">
+          <label>Electricity bill ($, after export credit)<input id="fEB" type="number" step="0.01"></label>
+          <label>Gas bill ($, leave blank if none)<input id="fGB" type="number" step="0.01" min="0"></label>
+        </div>
+        <p class="note">Energy figures come from the mySigen app. Bills and rates come from your invoice. Leave broadband out of the bills.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="saveBtn" type="submit">Save month</button>
+          <button class="btn ghost" id="cancelEdit" type="button" hidden>Cancel edit</button>
+        </div>
+        <div id="formMsg" class="status"></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin-bottom:12px">Month by month</h2>
+      <div id="tableArea"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <details id="baseBox">
+      <summary>Last year's bills, before solar</summary>
+      <p class="note" style="margin-top:8px">One electricity and one gas figure for each calendar month, broadband excluded. Each new month is compared with the same month here.</p>
+      <div class="base" id="baseGrid"></div>
+      <button class="btn small" id="saveBase" type="button">Save last year's bills</button>
+      <span id="baseMsg" class="status" style="margin-left:10px"></span>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details id="costs">
+      <summary>What the work cost</summary>
+      <div class="row3">
+        <label>Solar install ($)<input id="cSolar" type="number" step="1" min="0"></label>
+        <label>Plumber and gas disconnection ($)<input id="cHw" type="number" step="1" min="0"></label>
+        <label>Induction cooktop and electrical ($)<input id="cInd" type="number" step="1" min="0"></label>
+      </div>
+      <button class="btn small" id="saveCosts" type="button">Save costs</button>
+      <span id="costMsg" class="status" style="margin-left:10px"></span>
+      <p class="note" style="margin-top:10px">Everything uses bills against last year once both exist. Solar and gas switch tabs use a model: solar used at home x import rate plus export credit, and last year's gas bill minus the extra electricity.</p>
+    </details>
+  </section>
+
+  <p class="hint" id="demoLink" hidden><button class="btn small ghost" id="demoOn" type="button">Preview with example numbers</button></p>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var nf=new Intl.NumberFormat('en-NZ',{style:'currency',currency:'NZD',maximumFractionDigits:0});
+  var nf0=new Intl.NumberFormat('en-NZ',{maximumFractionDigits:0});
+  var money=function(v){return (v<0?'-':'')+nf.format(Math.abs(v))};
+  var kwh=function(v){return nf0.format(v)+' kWh'};
+  var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var db=null,entries=[],config={solarCost:0,hwCost:0,inductionCost:0},baseline={},demo=false,tab='all',editing=null;
+
+  var DEMO_BASE={};
+  [[210,70],[190,65],[200,75],[240,95],[280,120],[310,140],[305,135],[270,115],[230,100],[215,85],[205,75],[215,70]].forEach(function(r,i){
+    DEMO_BASE['m'+String(i+1).padStart(2,'0')]={elec:r[0],gas:r[1]};
+  });
+  var DEMO_ENTRIES=[
+    ['2027-01',1010,540,620,190],['2027-02',930,480,560,180],['2027-03',790,380,600,200],['2027-04',560,230,720,230],
+    ['2027-05',390,140,880,260],['2027-06',310,100,980,280],['2027-07',360,115,960,280],['2027-08',510,190,820,250]
+  ].map(function(r){
+    var e={month:r[0],generated:r[1],exported:r[2],imported:r[3],extraKwh:r[4],importRate:29,exportRate:18};
+    e.elecBill=Math.round(45+e.imported*0.29-e.exported*0.18);e.gasBill=0;return e;
+  });
+  var DEMO_CONFIG={solarCost:14000,hwCost:6500,inductionCost:2500};
+
+  function data(){return demo?DEMO_ENTRIES.slice():entries.slice()}
+  function cfg(){return demo?DEMO_CONFIG:config}
+  function base(){return demo?DEMO_BASE:baseline}
+  function num(v){v=+v;return isFinite(v)?v:0}
+  function has(v){return v!==undefined&&v!==null&&v!==''&&isFinite(+v)}
+  function getBase(m){
+    var b=base()['m'+m.slice(5)];
+    return b&&(has(b.elec)||has(b.gas))?{elec:num(b.elec),gas:num(b.gas)}:null;
+  }
+  function calc(e){
+    var gen=num(e.generated),exp=num(e.exported),ir=num(e.importRate)/100,er=num(e.exportRate)/100;
+    var self=Math.max(0,gen-exp);
+    var solar=self*ir+exp*er;
+    var b=getBase(e.month);
+    var sw=(b?b.gas:0)-num(e.extraKwh)*ir;
+    var spent=has(e.elecBill)?num(e.elecBill)+num(e.gasBill):null;
+    var was=b?b.elec+b.gas:null;
+    var bill=(spent!==null&&was!==null)?was-spent:null;
+    return{self:self,gen:gen,solar:solar,sw:sw,model:solar+sw,bill:bill,spent:spent,was:was};
+  }
+  function monthLabel(m){var p=m.split('-');return MN[+p[1]-1]+' '+p[0]}
+  function addMonths(m,n){var p=m.split('-'),d=new Date(+p[0],+p[1]-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+  function sorted(){return data().sort(function(a,b){return a.month<b.month?-1:a.month>b.month?1:0})}
+  function sum(a){return a.reduce(function(s,v){return s+v},0)}
+
+  function usesBills(list){return list.some(function(e){return calc(e).bill!==null})}
+  function mainVals(list){
+    if(usesBills(list))return list.map(function(e){return calc(e).bill}).filter(function(v){return v!==null});
+    return list.map(function(e){return calc(e).model});
+  }
+  function costFor(w){
+    var c=cfg();
+    if(w==='solar')return num(c.solarCost);
+    if(w==='switch')return num(c.hwCost)+num(c.inductionCost);
+    return num(c.solarCost)+num(c.hwCost)+num(c.inductionCost);
+  }
+  function project(vals,cost){
+    var n=vals.length,cum=sum(vals);
+    if(!n||cost<=0)return null;
+    if(cum>=cost)return{done:true,cum:cum};
+    var annual=n>=12?sum(vals.slice(-12)):cum/n*12;
+    if(annual<=0)return{never:true,cum:cum};
+    return{annual:annual,monthsLeft:(cost-cum)/(annual/12),rough:n<12,cum:cum};
+  }
+
+  function niceStep(s){
+    var p=Math.pow(10,Math.floor(Math.log(s)/Math.LN10)),f=s/p;
+    return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;
+  }
+  function svgEl(name,attrs,text){
+    var e=document.createElementNS('http://www.w3.org/2000/svg',name);
+    for(var k in attrs)e.setAttribute(k,attrs[k]);
+    if(text!=null)e.textContent=text;
+    return e;
+  }
+  function clear(svg){while(svg.firstChild)svg.removeChild(svg.firstChild)}
+  function placeholder(svg,msg){
+    clear(svg);var vb=svg.viewBox.baseVal;
+    svg.appendChild(svgEl('text',{x:vb.width/2,y:vb.height/2,'text-anchor':'middle'},msg));
+  }
+
+  /* Generic bar chart. series: [{name,color,vals:[number|null]}]; mode 'group' or 'stack'. */
+  function barChart(svg,cats,series,mode,fmt){
+    clear(svg);
+    var vb=svg.viewBox.baseVal,W=vb.width,H=vb.height,L=60,R=12,T=14,B=28,n=cats.length;
+    var lo=0,hi=0,i,j;
+    for(i=0;i<n;i++){
+      if(mode==='stack'){
+        var p=0,q=0;
+        series.forEach(function(s){var v=s.vals[i];if(v==null)return;if(v>=0)p+=v;else q+=v});
+        hi=Math.max(hi,p);lo=Math.min(lo,q);
+      }else series.forEach(function(s){var v=s.vals[i];if(v==null)return;hi=Math.max(hi,v);lo=Math.min(lo,v)});
+    }
+    if(hi<=0&&lo>=0)hi=1;
+    var step=niceStep((hi-lo)/4),yMax=Math.ceil(hi/step)*step,yMin=Math.floor(lo/step)*step;
+    var y=function(v){return T+(H-T-B)*(1-(v-yMin)/(yMax-yMin))};
+    for(var t=yMin;t<=yMax+step/2;t+=step){
+      svg.appendChild(svgEl('line',{x1:L,x2:W-R,y1:y(t),y2:y(t),'class':'grid'}));
+      svg.appendChild(svgEl('text',{x:L-8,y:y(t)+4,'text-anchor':'end'},fmt(t)));
+    }
+    var band=(W-L-R)/n,pad=band*0.18;
+    for(i=0;i<n;i++){
+      var x0=L+band*i+pad,bw=band-pad*2,posAcc=0,negAcc=0;
+      series.forEach(function(s,k){
+        var v=s.vals[i];if(v==null)return;
+        var xx,w,yTop,yBot;
+        if(mode==='stack'){
+          xx=x0;w=bw;
+          if(v>=0){yBot=y(posAcc);posAcc+=v;yTop=y(posAcc)}else{yTop=y(negAcc);negAcc+=v;yBot=y(negAcc)}
+        }else{
+          w=bw/series.length;xx=x0+w*k;
+          yTop=y(Math.max(v,0));yBot=y(Math.min(v,0));
+        }
+        var r=svgEl('rect',{x:xx,y:yTop,width:Math.max(1,w-(mode==='group'?2:0)),height:Math.max(1,yBot-yTop),fill:s.color,rx:2});
+        r.appendChild(svgEl('title',{},cats[i]+' - '+s.name+': '+fmt(v)));
+        svg.appendChild(r);
+      });
+      svg.appendChild(svgEl('text',{x:L+band*i+band/2,y:H-8,'text-anchor':'middle'},cats[i]));
+    }
+    svg.appendChild(svgEl('line',{x1:L,x2:W-R,y1:y(0),y2:y(0),'class':'axis'}));
+  }
+
+  function drawPayback(list){
+    var svg=$('chart');clear(svg);
+    var vals,cost=costFor(tab);
+    if(tab==='all')vals=mainVals(list);
+    else vals=list.map(function(e){return calc(e)[tab==='solar'?'solar':'sw']});
+    var color=tab==='switch'?'var(--tank)':'var(--sun)';
+    var W=720,H=300,L=60,R=16,T=16,B=34,n=vals.length,cum=[0];
+    vals.forEach(function(v,i){cum.push(cum[i]+v)});
+    var pr=project(vals,cost),rate=pr&&pr.annual?pr.annual/12:0,left=pr&&pr.monthsLeft?Math.ceil(pr.monthsLeft):0;
+    var xMax=Math.min(240,Math.max(12,n+left));
+    var yMax=Math.max(cost*1.1,cum[n]*1.05,100),step=niceStep(yMax/4);yMax=Math.ceil(yMax/step)*step;
+    var x=function(i){return L+(W-L-R)*i/xMax},y=function(v){return T+(H-T-B)*(1-v/yMax)};
+    for(var v=0;v<=yMax+1;v+=step){
+      svg.appendChild(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),'class':'grid'}));
+      svg.appendChild(svgEl('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},money(v)));
+    }
+    var xs=xMax<=36?6:12;
+    for(var i=0;i<=xMax;i+=xs){
+      svg.appendChild(svgEl('text',{x:x(i),y:H-10,'text-anchor':i===0?'start':'middle'},i===0?'Start':(i%12===0?'Yr '+(i/12):'Mo '+i)));
+    }
+    if(cost>0){
+      svg.appendChild(svgEl('line',{x1:L,x2:W-R,y1:y(cost),y2:y(cost),'class':'cost'}));
+      svg.appendChild(svgEl('text',{x:W-R,y:y(cost)-6,'text-anchor':'end','class':'costlbl'},'Cost '+money(cost)));
+    }
+    if(n>0){
+      var pts=cum.map(function(c,i){return x(i)+','+y(c)}).join(' ');
+      svg.appendChild(svgEl('polygon',{points:x(0)+','+y(0)+' '+pts+' '+x(n)+','+y(0),fill:color,'class':'area'}));
+      svg.appendChild(svgEl('polyline',{points:pts,stroke:color,'class':'actual'}));
+      svg.appendChild(svgEl('circle',{cx:x(n),cy:y(cum[n]),r:4,fill:color}));
+      if(rate>0){
+        var xe=Math.min(xMax,n+left),ye=cum[n]+rate*(xe-n);
+        svg.appendChild(svgEl('line',{x1:x(n),y1:y(cum[n]),x2:x(xe),y2:y(Math.min(ye,yMax)),stroke:color,'class':'proj'}));
+        if(n+left<=xMax)svg.appendChild(svgEl('circle',{cx:x(n+left),cy:y(cost),r:5,fill:'var(--surface)',stroke:color,'stroke-width':2}));
+      }
+    }
+    var note='';
+    if(!n)note='No months yet. The line starts once you save the first one.';
+    else if(pr&&pr.rough)note='Dotted line assumes your average month so far continues. It is rough until you have 12 months, because summer and winter differ a lot.';
+    else if(pr&&pr.annual)note='Dotted line uses your last 12 months of savings.';
+    $('chartNote').textContent=note;
+  }
+
+  function window12(list){return list.length>12?list.slice(-12):list}
+
+  function drawSpend(list){
+    var svg=$('spendChart'),anyBase=Object.keys(base()).length>0;
+    if(!anyBase&&!list.length){placeholder(svg,'Enter last year’s bills below and this fills in.');$('spendNote').textContent='';return}
+    var start=list.length?(list.length>=12?list[list.length-12].month:list[0].month):'2027-01';
+    var cats=[],was=[],now=[],byM={};
+    list.forEach(function(e){byM[e.month]=e});
+    for(var i=0;i<12;i++){
+      var m=addMonths(start,i);cats.push(MN[+m.slice(5)-1]);
+      var b=getBase(m);was.push(b?b.elec+b.gas:null);
+      var e=byM[m],c=e?calc(e):null;now.push(c&&c.spent!==null?c.spent:null);
+    }
+    if(!was.some(function(v){return v!==null})&&!now.some(function(v){return v!==null})){placeholder(svg,'Nothing to show yet.');return}
+    barChart(svg,cats,[{name:'Same month last year',color:'var(--past)',vals:was},{name:'Now',color:'var(--tank)',vals:now}],'group',money);
+    var pairs=list.map(function(e){return calc(e)}).filter(function(c){return c.bill!==null});
+    $('spendNote').textContent=pairs.length?('Across '+pairs.length+(pairs.length===1?' month':' months')+' you spent '+money(sum(pairs.map(function(c){return c.spent})))+' against '+money(sum(pairs.map(function(c){return c.was})))+' in the same months last year. Differences include price changes and how much energy you used.'):'Bars appear for each month with a bill entered.';
+  }
+  function drawGen(list){
+    var svg=$('genChart'),l=window12(list);
+    if(!l.length){placeholder(svg,'Fills in once you add a month.');return}
+    var cats=l.map(function(e){return MN[+e.month.slice(5)-1]});
+    barChart(svg,cats,[{name:'Used at home',color:'var(--sun)',vals:l.map(function(e){return calc(e).self})},{name:'Exported',color:'var(--past)',vals:l.map(function(e){return Math.min(num(e.exported),num(e.generated))})}],'stack',kwh);
+  }
+  function drawSav(list){
+    var svg=$('savChart'),l=window12(list);
+    if(!l.length){placeholder(svg,'Fills in once you add a month.');return}
+    var cats=l.map(function(e){return MN[+e.month.slice(5)-1]});
+    barChart(svg,cats,[{name:'Solar',color:'var(--sun)',vals:l.map(function(e){return calc(e).solar})},{name:'Gas switch',color:'var(--tank)',vals:l.map(function(e){return calc(e).sw})}],'stack',money);
+  }
+
+  function render(){
+    var list=sorted(),cs=list.map(calc),totCost=costFor('all'),hasL=list.length>0;
+    var bills=usesBills(list),vals=mainVals(list),sumMain=sum(vals);
+    var sumSol=sum(cs.map(function(c){return c.solar})),sumSw=sum(cs.map(function(c){return c.sw})),sumModel=sumSol+sumSw;
+    var pct=totCost>0?Math.max(0,sumMain/totCost*100):0;
+    $('pct').textContent=hasL&&totCost>0?(pct>=100?'100':pct.toFixed(pct<10?1:0)):'0';
+    $('pctSub').textContent=totCost>0?(money(sumMain)+' saved of '+money(totCost)+' spent'):'Add your system costs below to see progress.';
+    var modelBase=sumSol+sumSw,sp=modelBase>0?sumSol/modelBase:0;
+    var barTotal=totCost>0?Math.max(0,Math.min(100,sumMain/totCost*100)):0;
+    $('mS').style.width=(barTotal*sp)+'%';$('mH').style.width=(barTotal*(1-sp))+'%';
+    $('lgS').textContent=money(sumSol);$('lgH').textContent=money(sumSw);
+    $('basis').textContent=hasL?(bills?'Based on your bills against the same months last year.':'Based on modelled savings. Add last year’s bills and this switches to real bill comparisons.'):'';
+
+    var pr=project(vals,totCost),eta=$('eta'),sub=$('etaSub');
+    if(!hasL||totCost<=0){eta.textContent='Not enough data yet';sub.textContent=totCost<=0?'Enter what the work cost first.':'Save your first month.'}
+    else if(pr.done){eta.textContent='Paid back';sub.textContent='Savings have passed the cost of the work.'}
+    else if(pr.never){eta.textContent='Not on track yet';sub.textContent='Savings are not positive so far. Check the bills and rates.'}
+    else{
+      var last=list[list.length-1].month;
+      eta.textContent=monthLabel(addMonths(last,Math.ceil(pr.monthsLeft)));
+      sub.textContent='About '+(pr.monthsLeft/12).toFixed(1)+' more years'+(pr.rough?', rough until 12 months of data.':'.');
+    }
+
+    if(hasL){
+      var le=list[list.length-1],lc=cs[cs.length-1];
+      $('t1l').textContent=monthLabel(le.month)+(lc.bill!==null?' vs last year':'');
+      if(lc.bill!==null){$('t1').textContent=money(lc.bill);$('t1s').textContent='Spent '+money(lc.spent)+' against '+money(lc.was)}
+      else{$('t1').textContent=money(lc.model);$('t1s').textContent='Modelled: solar '+money(lc.solar)+', switch '+money(lc.sw)}
+      $('t2').textContent=money(sumMain);
+      $('t2s').textContent=vals.length+(vals.length===1?' month':' months')+(bills?', from bills':', modelled');
+      $('t3').textContent=money(sumModel);$('t3s').textContent='Solar '+money(sumSol)+', switch '+money(sumSw);
+      var g=sum(cs.map(function(c){return c.gen})),s=sum(cs.map(function(c){return c.self}));
+      $('t4').textContent=g>0?Math.round(s/g*100)+'%':'-';
+    }else{
+      $('t1l').textContent='Latest month';
+      ['t1','t2','t3','t4'].forEach(function(i){$(i).textContent='-'});
+      ['t1s','t2s','t3s'].forEach(function(i){$(i).textContent=' '});
+    }
+    drawPayback(list);drawSpend(list);drawGen(list);drawSav(list);renderTable(list);
+    $('demoBanner').hidden=!demo;
+    $('demoLink').hidden=demo||hasL;
+    if(!demo){
+      var ae=document.activeElement&&document.activeElement.id;
+      if(ae!=='cSolar'&&ae!=='cHw'&&ae!=='cInd'){$('cSolar').value=config.solarCost||'';$('cHw').value=config.hwCost||'';$('cInd').value=config.inductionCost||''}
+    }
+    fillBase();
+  }
+
+  function fillBase(){
+    var grid=$('baseGrid'),b=base();
+    if(!grid.firstChild){
+      MN.forEach(function(name,i){
+        var id=String(i+1).padStart(2,'0'),cell=document.createElement('div');cell.className='cell';
+        var sp=document.createElement('span');sp.textContent=name;
+        var e=document.createElement('input');e.type='number';e.step='0.01';e.id='bE'+id;e.setAttribute('aria-label',name+' electricity bill');e.placeholder='Elec $';
+        var g=document.createElement('input');g.type='number';g.step='0.01';g.min='0';g.id='bG'+id;g.setAttribute('aria-label',name+' gas bill');g.placeholder='Gas $';
+        cell.appendChild(sp);cell.appendChild(e);cell.appendChild(g);grid.appendChild(cell);
+      });
+    }
+    var ae=document.activeElement&&document.activeElement.id;
+    for(var i=1;i<=12;i++){
+      var id=String(i).padStart(2,'0'),r=b['m'+id]||{};
+      if(ae!=='bE'+id)$('bE'+id).value=has(r.elec)?r.elec:'';
+      if(ae!=='bG'+id)$('bG'+id).value=has(r.gas)?r.gas:'';
+    }
+  }
+
+  function renderTable(list){
+    var area=$('tableArea');area.textContent='';
+    if(!list.length){
+      var d=document.createElement('div');d.className='empty';
+      var h=document.createElement('h3');h.textContent='No months recorded yet';
+      var p=document.createElement('p');p.style.margin='0';
+      p.textContent='Once solar is running, add the month using the form. Each row shows what that month saved.';
+      d.appendChild(h);d.appendChild(p);area.appendChild(d);return;
+    }
+    var wrap=document.createElement('div');wrap.className='tablewrap';
+    var t=document.createElement('table'),hr=t.createTHead().insertRow();
+    ['Month','Generated','Spent','Last year','Saved','Modelled',''].forEach(function(h){var th=document.createElement('th');th.textContent=h;hr.appendChild(th)});
+    var tb=t.createTBody();
+    list.slice().reverse().forEach(function(e){
+      var c=calc(e),r=tb.insertRow();
+      r.insertCell().textContent=monthLabel(e.month);
+      r.insertCell().textContent=kwh(num(e.generated));
+      r.insertCell().textContent=c.spent!==null?money(c.spent):'-';
+      r.insertCell().textContent=c.was!==null?money(c.was):'-';
+      var sc=r.insertCell();sc.textContent=c.bill!==null?money(c.bill):'-';if(c.bill!==null)sc.className=c.bill>=0?'pos':'neg';
+      r.insertCell().textContent=money(c.model);
+      var a=r.insertCell();a.className='act';
+      if(!demo){
+        var eb=document.createElement('button');eb.type='button';eb.className='btn small ghost';eb.textContent='Edit';
+        eb.addEventListener('click',function(){startEdit(e)});
+        var db2=document.createElement('button');db2.type='button';db2.className='btn small ghost';db2.textContent='Delete';db2.style.marginLeft='6px';
+        db2.addEventListener('click',function(){
+          if(db2.dataset.sure!=='1'){db2.dataset.sure='1';db2.textContent='Sure?';setTimeout(function(){db2.dataset.sure='';db2.textContent='Delete'},3500);return}
+          removeEntry(e.month);
+        });
+        a.appendChild(eb);a.appendChild(db2);
+      }
+    });
+    wrap.appendChild(t);area.appendChild(wrap);
+  }
+
+  function setStatus(msg,err){var s=$('status');s.textContent=msg||'';s.className='status'+(err?' err':'')}
+  function formMsg(msg,err){var s=$('formMsg');s.textContent=msg||'';s.className='status'+(err?' err':'')}
+  function defaultMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+
+  function startEdit(e){
+    editing=e.month;
+    $('fMonth').value=e.month;$('fGen').value=e.generated;$('fExp').value=e.exported;$('fImp').value=e.imported;
+    $('fExtra').value=e.extraKwh||0;$('fIR').value=e.importRate;$('fER').value=e.exportRate;
+    $('fEB').value=has(e.elecBill)?e.elecBill:'';$('fGB').value=has(e.gasBill)?e.gasBill:'';
+    $('formTitle').textContent='Edit '+monthLabel(e.month);$('cancelEdit').hidden=false;
+    $('entryForm').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  function endEdit(){
+    editing=null;$('formTitle').textContent='Add a month';$('cancelEdit').hidden=true;
+    var last=sorted().pop();
+    $('fMonth').value=last?addMonths(last.month,1):defaultMonth();
+    ['fGen','fExp','fImp','fEB','fGB'].forEach(function(i){$(i).value=''});
+    $('fExtra').value=last?last.extraKwh:0;$('fIR').value=last?last.importRate:'';$('fER').value=last?last.exportRate:'';
+  }
+  function guardDb(msgFn){
+    if(demo){msgFn('Leave the example view to save your own numbers.',true);return false}
+    if(!db){msgFn('Saving is not available in this view.',true);return false}
+    return true;
+  }
+  async function saveEntry(ev){
+    ev.preventDefault();
+    if(!guardDb(formMsg))return;
+    var m=$('fMonth').value;
+    if(!/^\d{4}-\d{2}$/.test(m)){formMsg('Pick a month.',true);return}
+    var rec={generated:num($('fGen').value),exported:num($('fExp').value),imported:num($('fImp').value),
+      extraKwh:num($('fExtra').value),importRate:num($('fIR').value),exportRate:num($('fER').value)};
+    if(rec.exported>rec.generated){formMsg('Exported cannot be more than generated.',true);return}
+    if($('fEB').value!=='')rec.elecBill=num($('fEB').value);
+    if($('fGB').value!=='')rec.gasBill=num($('fGB').value);
+    $('saveBtn').disabled=true;
+    try{
+      if(editing&&editing!==m)await db.doc('entries/'+editing).delete();
+      await db.doc('entries/'+m).set(rec);
+      formMsg('Saved '+monthLabel(m)+'.');endEdit();
+    }catch(e){formMsg('Could not save: '+((e&&e.message)||'try again'),true)}
+    $('saveBtn').disabled=false;
+  }
+  async function removeEntry(m){
+    if(!guardDb(function(t){setStatus(t,true)}))return;
+    try{await db.doc('entries/'+m).delete()}catch(e){setStatus('Could not delete: '+((e&&e.message)||''),true)}
+  }
+  async function saveCosts(){
+    if(!guardDb(function(t){$('costMsg').textContent=t}))return;
+    var rec={solarCost:num($('cSolar').value),hwCost:num($('cHw').value),inductionCost:num($('cInd').value)};
+    try{await db.doc('config/costs').set(rec);$('costMsg').textContent='Saved.'}catch(e){$('costMsg').textContent='Could not save.'}
+  }
+  async function saveBase(){
+    if(!guardDb(function(t){$('baseMsg').textContent=t}))return;
+    var rec={};
+    for(var i=1;i<=12;i++){
+      var id=String(i).padStart(2,'0'),e=$('bE'+id).value,g=$('bG'+id).value,r={};
+      if(e!=='')r.elec=num(e);if(g!=='')r.gas=num(g);
+      if(Object.keys(r).length)rec['m'+id]=r;
+    }
+    try{await db.doc('config/baseline').set(rec);$('baseMsg').textContent='Saved.'}catch(e){$('baseMsg').textContent='Could not save.'}
+  }
+
+  document.querySelectorAll('.tabs button').forEach(function(b){
+    b.addEventListener('click',function(){
+      tab=b.dataset.tab;
+      document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+      drawPayback(sorted());
+    });
+  });
+  $('entryForm').addEventListener('submit',saveEntry);
+  $('cancelEdit').addEventListener('click',function(){endEdit();formMsg('')});
+  $('saveCosts').addEventListener('click',saveCosts);
+  $('saveBase').addEventListener('click',saveBase);
+  $('demoOn').addEventListener('click',function(){demo=true;render()});
+  $('demoOff').addEventListener('click',function(){demo=false;render()});
+
+  $('fMonth').value=defaultMonth();
+  render();
+
+  var timer=setTimeout(function(){setStatus('Still loading your saved months...')},10000);
+  var lE=false,lC=false,lB=false;
+  function loaded(){if(lE&&lC&&lB){clearTimeout(timer);setStatus('')}}
+  if(window.claude&&window.claude.use){
+    window.claude.use('db').then(function(d){
+      if(!d){clearTimeout(timer);setStatus('Saving is not available in this view.',true);return}
+      db=d;
+      db.collection('entries').onSnapshot(function(snap){
+        entries=snap.docs.map(function(s){var v=Object.assign({},s.data()||{});v.month=s.id;return v});
+        if(!lE){lE=true;if(!editing&&!$('fGen').value){var l=sorted().pop();if(l){$('fMonth').value=addMonths(l.month,1);$('fIR').value=l.importRate;$('fER').value=l.exportRate;$('fExtra').value=l.extraKwh||0}}}
+        loaded();render();
+      },function(){clearTimeout(timer);setStatus('Could not load saved months.',true)});
+      db.doc('config/costs').onSnapshot(function(s){
+        config=s.exists?Object.assign({solarCost:0,hwCost:0,inductionCost:0},s.data()):{solarCost:0,hwCost:0,inductionCost:0};
+        lC=true;loaded();render();
+      },function(){});
+      db.doc('config/baseline').onSnapshot(function(s){
+        baseline=s.exists?Object.assign({},s.data()):{};
+        lB=true;loaded();render();
+      },function(){});
+    }).catch(function(){clearTimeout(timer);setStatus('Saving is not available in this view.',true)});
+  }else{clearTimeout(timer);setStatus('Saving is not available in this view.',true)}
+})();
+</script>
+
+</body></html>
