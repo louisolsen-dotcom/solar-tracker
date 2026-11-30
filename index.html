@@ -12,8 +12,9 @@
   --ink:#15242f; --ink2:#53636f;
   --sun:#d98a00; --sun-soft:#fbeccb;
   --tank:#17798c; --tank-soft:#d4eaef;
-  --past:#9aa9b4;
-  --cmpA:#d17a00; --cmpB:#0a5aa8;
+  --sun2:#f7dc9c;
+  --past:#aab7c1;
+  --cmpB:#0a5aa8;
   --good:#1d7a4d; --bad:#b3372b;
   --head:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
   color-scheme:light;
@@ -22,17 +23,19 @@
   --bg:#0e1920; --surface:#15252e; --surface2:#1c313c; --line:#2a424f;
   --ink:#e6eef2; --ink2:#93a8b4;
   --sun:#f2b134; --sun-soft:#3b2f12;
-  --tank:#4cc0d6; --tank-soft:#123a44;
-  --past:#5d7585;
-  --cmpA:#f2a93b; --cmpB:#5bb6f0;
+  --tank:#2badd9; --tank-soft:#123a44;
+  --sun2:#7a5c1c;
+  --past:#737980;
+  --cmpB:#4973f2;
   --good:#52c488; --bad:#ef7b6e; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0e1920; --surface:#15252e; --surface2:#1c313c; --line:#2a424f;
   --ink:#e6eef2; --ink2:#93a8b4;
   --sun:#f2b134; --sun-soft:#3b2f12;
-  --tank:#4cc0d6; --tank-soft:#123a44;
-  --past:#5d7585;
-  --cmpA:#f2a93b; --cmpB:#5bb6f0;
+  --tank:#2badd9; --tank-soft:#123a44;
+  --sun2:#7a5c1c;
+  --past:#737980;
+  --cmpB:#4973f2;
   --good:#52c488; --bad:#ef7b6e; color-scheme:dark}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
@@ -75,6 +78,8 @@ button{cursor:pointer}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
 .tile .v{font-family:var(--head);font-size:1.5rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .tile .s{color:var(--ink2);font-size:.78rem}
+.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:600px){.tiles.t3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
 .panel-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
@@ -101,6 +106,7 @@ form{display:flex;flex-direction:column;gap:10px}
 form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--ink2);min-width:0;justify-content:flex-end}
 input{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;color:var(--ink)}
+select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--ink)}
 .tablewrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:600px}
 th{font-weight:600;color:var(--ink2);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
@@ -135,7 +141,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
       <div class="eyebrow">Solar + heat pump hot water</div>
       <h1>Solar Payback Tracker</h1>
       <p>What you spend on energy now, against the same month before solar.</p>
-      <div class="specs" id="specs">8.075 kWp (17 &times; Jinko 475W) &middot; Sigenergy 6.0 SP2 (6 kW AC)</div>
+      <div class="specs" id="specs">7.6 kWp (16 &times; Jinko 475W) &middot; Sigenergy 6.0 SP2 (6 kW AC)</div>
     </div>
     <div id="status" class="status" role="status"></div>
   </header>
@@ -190,14 +196,14 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
 
   <section class="panel">
     <div class="panel-head"><h2>Energy spend</h2>
-      <div class="legend" style="margin:0"><span><b style="background:var(--cmpA)"></b>Last year's actual bill</span><span><b style="background:var(--cmpB)"></b>This year's bill</span><span style="color:var(--ink)"><b class="line"></b><span style="color:var(--ink2)">Estimated bill without upgrades, at today's rates</span></span></div></div>
+      <div class="legend" style="margin:0"><span><b style="background:var(--past)"></b>Last year's actual bill</span><span><b style="background:var(--cmpB)"></b>This year's bill</span><span style="color:var(--ink)"><b class="line"></b><span style="color:var(--ink2)">Estimated bill without upgrades, at today's rates</span></span></div></div>
     <div class="chartbox"><svg id="spendChart" class="chart" viewBox="0 0 720 280" role="img" aria-label="Monthly energy spend this year against last year"></svg></div>
     <p class="note" id="spendNote"></p>
   </section>
 
   <section class="panel">
     <div class="panel-head"><h2>Energy usage (kWh)</h2>
-      <div class="legend" style="margin:0"><span><b style="background:var(--past)"></b>Last year: electricity</span><span><b style="background:var(--tank)"></b>Last year: gas</span><span><b style="background:var(--sun)"></b>This year: solar used at home</span><span><b style="background:var(--good)"></b>This year: grid imported</span></div></div>
+      <div class="legend" style="margin:0"><span><b style="background:var(--past)"></b>Last year: electricity</span><span><b style="background:var(--tank)"></b>Last year: gas</span><span><b style="background:var(--sun)"></b>This year: solar used at home</span><span><b style="background:var(--cmpB)"></b>This year: grid imported</span></div></div>
     <p class="note" style="margin-bottom:6px">For each month, the left bar is last year's electricity plus gas. The right bar is this year's home electricity: solar you used plus what you imported.</p>
     <div class="chartbox"><svg id="useChart" class="chart" viewBox="0 0 720 280" role="img" aria-label="Last year's total energy against this year's home electricity use"></svg></div>
   </section>
@@ -205,7 +211,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
   <div class="grid2">
     <section class="panel">
       <div class="panel-head"><h2>Where the solar went</h2>
-        <div class="legend" style="margin:0"><span><b style="background:var(--sun)"></b>Used at home</span><span><b style="background:var(--past)"></b>Exported</span></div></div>
+        <div class="legend" style="margin:0"><span><b style="background:var(--sun)"></b>Used at home</span><span><b style="background:var(--sun2)"></b>Exported</span></div></div>
       <div class="chartbox"><svg id="genChart" class="chart" viewBox="0 0 720 260" role="img" aria-label="Monthly generation split into used at home and exported"></svg></div>
     </section>
     <section class="panel">
@@ -214,6 +220,46 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
       <div class="chartbox"><svg id="savChart" class="chart" viewBox="0 0 720 260" role="img" aria-label="Monthly savings from solar and the gas switch"></svg></div>
     </section>
   </div>
+
+  <section class="panel" id="invPanel">
+    <div class="panel-head">
+      <h2>Inverter data</h2>
+      <div class="btnrow" style="margin:0">
+        <select id="invMonth" aria-label="Period to show"></select>
+        <button class="btn small" id="invUp" type="button">Upload inverter export</button>
+        <input id="invFile" type="file" accept=".xlsx,.xls,.csv" multiple hidden>
+      </div>
+    </div>
+    <div id="invMsg" class="status" role="status" style="margin-bottom:8px"></div>
+    <div id="invEmpty" class="empty" hidden>
+      <h3>No inverter data yet</h3>
+      <p style="margin:0">Export the spreadsheet from the Sigen app and upload it here. Each upload adds to what is already stored, and uploading the same days again is safe.</p>
+    </div>
+    <div id="invBody">
+      <section class="tiles t3" aria-label="Inverter figures" style="margin-bottom:14px">
+        <div class="tile"><div class="eyebrow">Solar generated</div><div class="v" id="iv1">-</div><div class="s" id="iv1s">&nbsp;</div></div>
+        <div class="tile"><div class="eyebrow">Home use</div><div class="v" id="iv2">-</div><div class="s" id="iv2s">&nbsp;</div></div>
+        <div class="tile"><div class="eyebrow">Covered by your solar</div><div class="v" id="iv3">-</div><div class="s">of home use came straight from the panels</div></div>
+        <div class="tile"><div class="eyebrow">Solar used at home</div><div class="v" id="iv4">-</div><div class="s">of what was generated; the rest was exported</div></div>
+        <div class="tile"><div class="eyebrow">Overnight baseline</div><div class="v" id="iv5">-</div><div class="s" id="iv5s">average home use 1am to 5am</div></div>
+        <div class="tile"><div class="eyebrow">Fixed charge covered</div><div class="v" id="iv6">-</div><div class="s" id="iv6s">&nbsp;</div></div>
+      </section>
+      <div class="panel-head" style="margin-bottom:4px"><h3 style="font-size:.95rem">A typical day</h3>
+        <div class="legend" style="margin:0"><span><b style="background:var(--sun)"></b>Solar generated</span><span style="color:var(--ink)"><b class="line"></b><span style="color:var(--ink2)">Home use</span></span></div></div>
+      <div class="chartbox"><svg id="profChart" class="chart" viewBox="0 0 720 250" role="img" aria-label="Average solar generation and home use by hour of the day"></svg></div>
+      <p class="note" id="profNote" style="margin-bottom:14px"></p>
+      <div class="panel-head" style="margin-bottom:4px"><h3 style="font-size:.95rem">Day by day</h3>
+        <div class="legend" style="margin:0"><span><b style="background:var(--sun)"></b>Solar used at home</span><span><b style="background:var(--sun2)"></b>Exported</span><span style="color:var(--ink)"><b class="line"></b><span style="color:var(--ink2)">Home use</span></span></div></div>
+      <div class="chartbox"><svg id="dayChart" class="chart" viewBox="0 0 720 250" role="img" aria-label="Daily solar generation split into used at home and exported, with home use"></svg></div>
+      <p class="note" id="dayNote"></p>
+      <div class="btnrow">
+        <button class="btn small" id="invFill" type="button">Use this month's totals in the form below</button>
+        <button class="btn small ghost" id="invClear" type="button">Clear stored inverter data</button>
+        <span id="invFillMsg" class="status"></span>
+      </div>
+      <p class="note">Times in the export are read as New Zealand local time, and each row as the hour starting at that time. Only the hourly detail for the last 400 days is kept; daily totals stay.</p>
+    </div>
+  </section>
 
   <div class="cols">
     <section class="panel">
@@ -237,6 +283,15 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
           <label>Electricity bill ($, optional)<input id="fEB" type="number" step="0.01"></label>
           <label>Gas bill ($, only if still connected)<input id="fGB" type="number" step="0.01" min="0"></label>
         </div>
+        <details>
+          <summary style="font-size:.85rem">Gas prices for the comparison</summary>
+          <div class="row" style="margin-top:8px">
+            <label>Gas rate (c/kWh, incl GST)<input id="fGR" type="number" step="0.01" min="0"></label>
+            <label>Gas daily charge ($/day)<input id="fGD" type="number" step="0.01" min="0"></label>
+          </div>
+          <p class="note" style="margin-top:6px">Only used to price last year's gas use at today's gas tariff. Saved with each month, so changing it later never alters past months.</p>
+        </details>
+        <label>Note (optional)<input id="fNote" type="text" maxlength="200" placeholder="e.g. away two weeks, new EV, changed retailer" autocomplete="off"></label>
         <p class="note">With no bill entered, this month's cost is worked out from the kWh and rates above. Leave broadband out.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn" id="saveBtn" type="submit">Save month</button>
@@ -322,9 +377,10 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
   var num=function(v){v=+v;return isFinite(v)?v:0};
   var has=function(v){return v!==undefined&&v!==null&&v!==''&&isFinite(+v)};
   var sum=function(a){return a.reduce(function(s,v){return s+v},0)};
+  var pad2=function(n){return String(n).padStart(2,'0')};
 
   /* Plan defaults */
-  var DEF={imp:34.10,exp:17.00,day:2.07};
+  var DEF={imp:34.10,exp:17.00,day:2.07,gasRate:12.77,gasDay:2.10};
   var KG_GAS=0.198,KG_ELEC=0.11;
 
   /* The 12 baseline months loaded only by the Initialize button. */
@@ -343,14 +399,21 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},
     del:function(k){try{localStorage.removeItem(k)}catch(e){}}
   };
-  function emptyData(){return{version:1,config:{systemKwp:8.075,solarCost:0,plumbingCost:0,ovenCost:1999},baseline:{},entries:[]}}
+  function emptyData(){return{version:1,config:{systemKwp:7.6,solarCost:0,plumbingCost:0,ovenCost:1999},baseline:{},entries:[],days:{}}}
   function normalise(o){
     var d=emptyData();
     if(!o||typeof o!=='object')return d;
     var c=o.config||{};
-    d.config={systemKwp:has(c.systemKwp)?+c.systemKwp:8.075,solarCost:num(c.solarCost),plumbingCost:num(c.plumbingCost),ovenCost:has(c.ovenCost)?+c.ovenCost:1999};
+    d.config={systemKwp:has(c.systemKwp)?+c.systemKwp:7.6,solarCost:num(c.solarCost),plumbingCost:num(c.plumbingCost),ovenCost:has(c.ovenCost)?+c.ovenCost:1999};
     d.baseline=(o.baseline&&typeof o.baseline==='object')?o.baseline:{};
     d.entries=Array.isArray(o.entries)?o.entries.filter(function(e){return e&&/^\d{4}-\d{2}$/.test(e.month||'')}):[];
+    d.days={};
+    if(o.days&&typeof o.days==='object'){
+      Object.keys(o.days).forEach(function(k){
+        var x=o.days[k];
+        if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&x&&typeof x==='object'&&isFinite(+x.g)&&isFinite(+x.l)&&isFinite(+x.i)&&isFinite(+x.e))d.days[k]=x;
+      });
+    }
     return d;
   }
   var data=(function(){var s=LS.get('solarTracker.data');if(!s)return emptyData();try{return normalise(JSON.parse(s))}catch(e){return emptyData()}})();
@@ -358,11 +421,25 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
 
   /* ---------- example data (shown only in preview) ---------- */
   var DEMO=(function(){
-    var d=emptyData();d.config={systemKwp:8.075,solarCost:14000,plumbingCost:6500,ovenCost:1999};
+    var d=emptyData();d.config={systemKwp:7.6,solarCost:14000,plumbingCost:6500,ovenCost:1999};
     [[210,640,70,230],[190,560,65,200],[200,600,75,220],[240,720,95,330],[280,880,120,420],[310,980,140,520],[305,960,135,500],[270,820,115,450],[230,700,100,380],[215,640,85,330],[205,600,75,300],[215,620,70,250]]
       .forEach(function(r,i){d.baseline['m'+String(i+1).padStart(2,'0')]={elec:r[0],elecKwh:r[1],gas:r[2],gasKwh:r[3]}});
     [['2027-01',1010,540,300],['2027-02',930,480,280],['2027-03',790,380,330],['2027-04',560,230,470],['2027-05',390,140,610],['2027-06',310,100,700],['2027-07',360,115,680],['2027-08',510,190,560]]
       .forEach(function(r){d.entries.push({month:r[0],generated:r[1],exported:r[2],imported:r[3],importRate:DEF.imp,exportRate:DEF.exp,dailyRate:DEF.day})});
+    d.days=(function(){
+      var out={},seed=7,rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647};
+      for(var day=1;day<=31;day++){
+        var k='2027-01-'+pad2(day),cloud=0.35+rnd()*0.65,h={g:[],l:[],i:[],e:[]},tg=0,tl=0,ti=0,te=0;
+        for(var hr=0;hr<24;hr++){
+          var sun=Math.max(0,Math.sin((hr-5.5)/15*Math.PI)),g=Math.round(sun*sun*5.6*cloud*100)/100;
+          var l=0.17+(hr>=6&&hr<=8?0.5:0)+(hr>=17&&hr<=21?1.1:0)+(hr>=10&&hr<=15?0.35:0)+rnd()*0.25;l=Math.round(l*100)/100;
+          var e=Math.round(Math.max(0,g-l)*100)/100,i=Math.round(Math.max(0,l-g)*100)/100;
+          h.g.push(g);h.l.push(l);h.i.push(i);h.e.push(e);tg+=g;tl+=l;ti+=i;te+=e;
+        }
+        out[k]={g:Math.round(tg*100)/100,l:Math.round(tl*100)/100,i:Math.round(ti*100)/100,e:Math.round(te*100)/100,n:24,h:h};
+      }
+      return out;
+    })();
     return d;
   })();
   function cur(){return demo?DEMO:data}
@@ -377,8 +454,10 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     if(!b||!(has(b.elec)||has(b.gas)))return null;
     return{elec:num(b.elec),gas:num(b.gas),elecKwh:num(b.elecKwh),gasKwh:num(b.gasKwh)};
   }
-  function rates(e){return{imp:has(e.importRate)?+e.importRate:DEF.imp,exp:has(e.exportRate)?+e.exportRate:DEF.exp,day:has(e.dailyRate)?+e.dailyRate:DEF.day}}
-  function latestRates(list){return list.length?rates(list[list.length-1]):{imp:DEF.imp,exp:DEF.exp,day:DEF.day}}
+  function rates(e){return{imp:has(e.importRate)?+e.importRate:DEF.imp,exp:has(e.exportRate)?+e.exportRate:DEF.exp,day:has(e.dailyRate)?+e.dailyRate:DEF.day,gasRate:has(e.gasRate)?+e.gasRate:DEF.gasRate,gasDay:has(e.gasDaily)?+e.gasDaily:DEF.gasDay}}
+  function latestRates(list){return list.length?rates(list[list.length-1]):{imp:DEF.imp,exp:DEF.exp,day:DEF.day,gasRate:DEF.gasRate,gasDay:DEF.gasDay}}
+  /* Last year's usage priced at a month's own saved rates. Gas falls back to the old dollar figure if no gas kWh. */
+  function repriced(b,r,days){return b.elecKwh*r.imp/100+r.day*days+(b.gasKwh>0?b.gasKwh*r.gasRate/100+r.gasDay*days:b.gas)}
   function thisBill(e){
     var r=rates(e),est=num(e.imported)*r.imp/100+r.day*daysIn(e.month)-num(e.exported)*r.exp/100;
     var elec=has(e.elecBill)?num(e.elecBill):est,gas=has(e.gasBill)?num(e.gasBill):0;
@@ -387,7 +466,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
   function lyBill(m){var b=getBase(m);return b?b.elec+b.gas:null}
   function noUpgrade(e){
     var b=getBase(e.month);if(!b)return null;
-    var r=rates(e);return b.elecKwh*r.imp/100+r.day*daysIn(e.month)+b.gas;
+    return repriced(b,rates(e),daysIn(e.month));
   }
   function wasFor(e){return basis==='rates'?noUpgrade(e):lyBill(e.month)}
   function calc(e){
@@ -417,7 +496,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     var out=[];
     for(var mm=1;mm<=12;mm++){
       var b=getBase('2000-'+String(mm).padStart(2,'0')),v=null;
-      if(b)v=basis==='rates'?b.elecKwh*latest.imp/100+latest.day*DIM[mm-1]+b.gas:b.elec+b.gas;
+      if(b)v=basis==='rates'?repriced(b,latest,DIM[mm-1]):b.elec+b.gas;
       out.push(v);
     }
     return out;
@@ -490,7 +569,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
           var v=s.vals[i];if(v==null)return;
           var yt,yb;
           if(v>=0){yb=y(pa);pa+=v;yt=y(pa)}else{yt=y(na);na+=v;yb=y(na)}
-          var r=svgEl('rect',{x:x0,y:yt,width:w,height:Math.max(1,yb-yt),fill:s.color,rx:2});
+          var r=svgEl('rect',{x:x0,y:yt,width:w,height:Math.max(1,yb-yt),fill:s.color,rx:2,stroke:'var(--surface)','stroke-width':1});
           r.appendChild(svgEl('title',{},cats[i]+' - '+s.name+': '+fmt(v)));
           svg.appendChild(r);
         });
@@ -519,7 +598,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
   function drawPayback(list){
     var svg=$('chart');clear(svg);
     var pj=project(list,tab),cost=costFor(tab),vals=seriesFor(list,tab).filter(function(v){return v!==null});
-    var color=tab==='switch'?'var(--tank)':'var(--sun)';
+    var color=tab==='switch'?'var(--tank)':(tab==='solar'?'var(--sun)':'var(--ink)');
     var W=720,H=300,L=60,R=16,T=16,B=34,n=vals.length,cum=[0];
     vals.forEach(function(v,i){cum.push(cum[i]+v)});
     var xMax=Math.min(240,Math.max(12,n+pj.pts.length));
@@ -566,14 +645,14 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
       ly.push(lyBill(m));
       var e=byM[m];
       if(e){now.push(thisBill(e).total);nou.push(noUpgrade(e))}
-      else{now.push(null);var b=getBase(m);nou.push(b?b.elecKwh*lr.imp/100+lr.day*daysIn(m)+b.gas:null)}
+      else{now.push(null);var b=getBase(m);nou.push(b?repriced(b,lr,daysIn(m)):null)}
     }
-    bars(svg,cats,[{segs:[{name:'Last year’s actual bill',color:'var(--cmpA)',vals:ly}]},{segs:[{name:'This year’s bill',color:'var(--cmpB)',vals:now}]}],money,
+    bars(svg,cats,[{segs:[{name:'Last year’s actual bill',color:'var(--past)',vals:ly}]},{segs:[{name:'This year’s bill',color:'var(--cmpB)',vals:now}]}],money,
       [{name:'Estimated bill without upgrades, at today’s rates',color:'var(--ink)',vals:nou}]);
     var cs=list.map(calc).filter(function(c){return c.ly!==null});
     var anyEst=list.some(function(e){return thisBill(e).estimated});
     $('spendNote').textContent=(cs.length?('Across '+cs.length+(cs.length===1?' month':' months')+' you spent '+money(sum(cs.map(function(c){return c.bill.total})))+' against '+money(sum(cs.map(function(c){return c.ly})))+' in the same months last year. '):'')+
-      (anyEst?'Months with no bill entered use a cost worked out from your kWh and rates. ':'')+'The dashed line is last year’s electricity kWh at your current rates, plus last year’s gas bill.';
+      (anyEst?'Months with no bill entered use a cost worked out from your kWh and rates. ':'')+'The dashed line is last year’s electricity kWh at your current rates, plus last year’s gas use at that month’s gas rates.';
   }
   function drawUse(list){
     var svg=$('useChart'),b0=Object.keys(cur().baseline).length>0;
@@ -587,14 +666,14 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     }
     bars(svg,cats,[
       {segs:[{name:'Last year: electricity',color:'var(--past)',vals:le},{name:'Last year: gas',color:'var(--tank)',vals:lg}]},
-      {segs:[{name:'This year: solar used at home',color:'var(--sun)',vals:se},{name:'This year: grid imported',color:'var(--good)',vals:im}]}
+      {segs:[{name:'This year: solar used at home',color:'var(--sun)',vals:se},{name:'This year: grid imported',color:'var(--cmpB)',vals:im}]}
     ],kwh);
   }
   function drawGen(list){
     var svg=$('genChart'),l=window12(list);
     if(!l.length){placeholder(svg,'Fills in once you add a month.');return}
     var cats=l.map(function(e){return MN[+e.month.slice(5)-1]});
-    bars(svg,cats,[{segs:[{name:'Used at home',color:'var(--sun)',vals:l.map(function(e){return calc(e).self})},{name:'Exported',color:'var(--past)',vals:l.map(function(e){return calc(e).exp})}]}],kwh);
+    bars(svg,cats,[{segs:[{name:'Used at home',color:'var(--sun)',vals:l.map(function(e){return calc(e).self})},{name:'Exported',color:'var(--sun2)',vals:l.map(function(e){return calc(e).exp})}]}],kwh);
   }
   function drawSav(list){
     var svg=$('savChart'),l=window12(list).filter(function(e){return calc(e).saving!==null});
@@ -603,11 +682,258 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     bars(svg,cats,[{segs:[{name:'Solar',color:'var(--sun)',vals:l.map(function(e){return calc(e).solar})},{name:'Gas switch',color:'var(--tank)',vals:l.map(function(e){return calc(e).sw})}]}],money);
   }
 
+
+  /* ---------- inverter data (Sigen export) ---------- */
+  var invSel=LS.get('solarTracker.invMonth')||'';
+  var r2=function(v){return Math.round(v*100)/100};
+  var avg=function(a){return a.length?sum(a)/a.length:null};
+  function days(){return cur().days||{}}
+  function parseStamp(v){
+    if(v==null)return null;
+    var s=String(v).trim(),m;
+    m=/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2})(?::(\d{2}))?)?/.exec(s);
+    if(m)return{d:m[1]+'-'+m[2]+'-'+m[3],h:m[4]!==undefined?+m[4]:null};
+    m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2})(?::(\d{2}))?)?/.exec(s);
+    if(m)return{d:m[3]+'-'+pad2(m[2])+'-'+pad2(m[1]),h:m[4]!==undefined?+m[4]:null};
+    return null;
+  }
+  function findCols(head){
+    var c={t:-1,g:-1,l:-1,i:-1,e:-1};
+    head.forEach(function(h,k){
+      var s=String(h).toLowerCase();
+      if(c.t<0&&/date|time/.test(s))c.t=k;
+      else if(c.g<0&&/solar|production|generat/.test(s))c.g=k;
+      else if(c.l<0&&/load|consum/.test(s))c.l=k;
+      else if(c.i<0&&/import/.test(s))c.i=k;
+      else if(c.e<0&&/export/.test(s))c.e=k;
+    });
+    return c;
+  }
+  /* rows: array of arrays, header first. Returns {recs,hourly,skipped,monthly} or {err} */
+  function readRows(rows){
+    var head=rows[0]||[],c=findCols(head);
+    if(c.t<0||c.g<0||c.i<0||c.e<0)return{err:'I could not find the date, solar, import and export columns in that file.'};
+    var recs=[],hours={},monthly=0,skipped=0;
+    for(var k=1;k<rows.length;k++){
+      var r=rows[k],first=String(r[c.t]==null?'':r[c.t]).trim();
+      if(!first||/^total/i.test(first))continue;
+      var st=parseStamp(first);
+      if(!st){if(/^\d{4}-\d{2}$/.test(first))monthly++;else skipped++;continue}
+      var g=parseFloat(r[c.g]),i=parseFloat(r[c.i]),e=parseFloat(r[c.e]),l=c.l>=0?parseFloat(r[c.l]):NaN;
+      if(!isFinite(g)||!isFinite(i)||!isFinite(e)){skipped++;continue}
+      if(!isFinite(l))l=Math.max(0,g-e+i);
+      if(st.h!==null&&(st.h<0||st.h>23)){skipped++;continue}
+      recs.push({d:st.d,h:st.h,g:g,l:l,i:i,e:e});
+      if(st.h!==null)hours[st.h]=1;
+    }
+    return{recs:recs,hourly:Object.keys(hours).length>1,monthly:monthly,skipped:skipped};
+  }
+  function blank(){var a=[];for(var k=0;k<24;k++)a.push(null);return a}
+  function mergeRecs(res){
+    var days=data.days,touched={};
+    res.recs.forEach(function(r){
+      var d=days[r.d]||(days[r.d]={g:0,l:0,i:0,e:0,n:0});
+      if(res.hourly){
+        var h=d.h||(d.h={g:blank(),l:blank(),i:blank(),e:blank()});
+        h.g[r.h]=r2(r.g);h.l[r.h]=r2(r.l);h.i[r.h]=r2(r.i);h.e[r.h]=r2(r.e);touched[r.d]=1;
+      }else{d.g=r2(r.g);d.l=r2(r.l);d.i=r2(r.i);d.e=r2(r.e);d.n=24}
+    });
+    Object.keys(touched).forEach(function(k){
+      var d=days[k],h=d.h,n=0;d.g=0;d.l=0;d.i=0;d.e=0;
+      for(var x=0;x<24;x++){
+        if(h.g[x]===null||h.g[x]===undefined)continue;
+        n++;d.g+=h.g[x];d.l+=h.l[x]||0;d.i+=h.i[x]||0;d.e+=h.e[x]||0;
+      }
+      d.g=r2(d.g);d.l=r2(d.l);d.i=r2(d.i);d.e=r2(d.e);d.n=n;
+    });
+    /* keep hourly detail for 400 days only */
+    var cut=new Date(Date.now()-400*864e5),ck=cut.getFullYear()+'-'+pad2(cut.getMonth()+1)+'-'+pad2(cut.getDate());
+    Object.keys(days).forEach(function(k){if(k<ck&&days[k].h)delete days[k].h});
+    return Object.keys(touched).length||new Set(res.recs.map(function(r){return r.d})).size;
+  }
+  function parseCsv(text){
+    var rows=[],row=[],cell='',q=false,i;
+    for(i=0;i<text.length;i++){
+      var ch=text[i];
+      if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+      else if(ch==='"')q=true;
+      else if(ch===','){row.push(cell);cell=''}
+      else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+      else cell+=ch;
+    }
+    if(cell!==''||row.length){row.push(cell);rows.push(row)}
+    return rows;
+  }
+  var xlsxLoading=null;
+  function loadXlsx(){
+    if(window.XLSX)return Promise.resolve(window.XLSX);
+    if(xlsxLoading)return xlsxLoading;
+    xlsxLoading=new Promise(function(res,rej){
+      var sc=document.createElement('script');
+      sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.crossOrigin='anonymous';
+      sc.onload=function(){window.XLSX?res(window.XLSX):rej(new Error('Spreadsheet reader did not start.'))};
+      sc.onerror=function(){xlsxLoading=null;rej(new Error('Could not load the spreadsheet reader. Check your connection, or save the sheet as CSV and upload that.'))};
+      document.head.appendChild(sc);
+    });
+    return xlsxLoading;
+  }
+  function fileRows(file){
+    if(/\.csv$/i.test(file.name))return file.text().then(parseCsv);
+    return Promise.all([loadXlsx(),file.arrayBuffer()]).then(function(a){
+      var wb=a[0].read(a[1],{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];
+      return a[0].utils.sheet_to_json(ws,{header:1,raw:false,defval:'',dateNF:'yyyy-mm-dd hh:mm:ss'});
+    });
+  }
+  async function uploadFiles(files){
+    var msg=$('invMsg');
+    if(demo){msg.textContent='Leave the example view to load your own data.';msg.className='status err';return}
+    msg.className='status';msg.textContent='Reading...';
+    var added=0,notes=[],ok=0,lastKey=null;
+    for(var k=0;k<files.length;k++){
+      try{
+        var rows=await fileRows(files[k]),res=readRows(rows);
+        if(res.err){notes.push(files[k].name+': '+res.err);continue}
+        if(!res.recs.length){notes.push(files[k].name+': '+(res.monthly?'one row per month, which has no daily detail to store. Export a single month for daily rows.':'no usable rows found.'));continue}
+        var n=mergeRecs(res);added+=n;ok++;
+        res.recs.forEach(function(r){if(!lastKey||r.d>lastKey)lastKey=r.d});
+        if(res.skipped)notes.push(files[k].name+': skipped '+res.skipped+' rows I could not read.');
+      }catch(e){notes.push(files[k].name+': '+((e&&e.message)||'could not be read.'))}
+    }
+    if(ok){
+      persist();
+      if(lastKey){invSel=lastKey.slice(0,7);LS.set('solarTracker.invMonth',invSel)}
+      render();
+    }
+    msg.className='status'+(ok?'':' err');
+    msg.textContent=(ok?('Added '+added+(added===1?' day':' days')+' from '+ok+(ok===1?' file':' files')+'. '):'Nothing was added. ')+notes.join(' ');
+  }
+  function invKeys(){
+    var all=Object.keys(days()).sort();
+    if(!invSel||invSel==='all')return all;
+    return all.filter(function(k){return k.slice(0,7)===invSel});
+  }
+  function invMonths(){
+    var seen={};Object.keys(days()).forEach(function(k){seen[k.slice(0,7)]=1});
+    return Object.keys(seen).sort().reverse();
+  }
+  function hourLabel(h){return h===0?'12am':h<12?h+'am':h===12?'12pm':(h-12)+'pm'}
+  function drawProfile(keys){
+    var svg=$('profChart'),D=days(),sg=[],sl=[],si=[],any=false,h,k;
+    for(h=0;h<24;h++){
+      var vg=[],vl=[],vi=[];
+      keys.forEach(function(key){
+        var d=D[key];
+        if(d.h&&d.h.g[h]!==null&&d.h.g[h]!==undefined){vg.push(d.h.g[h]);vl.push(d.h.l[h]);vi.push(d.h.i[h]);any=true}
+      });
+      sg.push(avg(vg));sl.push(avg(vl));si.push(vg.length);
+    }
+    if(!any){placeholder(svg,'Needs hour-by-hour rows. Export a single day (or a few) from the app.');$('profNote').textContent='';return}
+    clear(svg);
+    var W=720,H=250,L=56,R=14,T=14,B=28,hi=0;
+    sg.concat(sl).forEach(function(v){if(v!==null)hi=Math.max(hi,v)});
+    if(hi<=0)hi=1;
+    var step=niceStep(hi/4),yMax=Math.ceil(hi/step)*step;
+    var x=function(i){return L+(W-L-R)*(i+0.5)/24},y=function(v){return T+(H-T-B)*(1-v/yMax)};
+    for(var t=0;t<=yMax+step/2;t+=step){
+      svg.appendChild(svgEl('line',{x1:L,x2:W-R,y1:y(t),y2:y(t),'class':'grid'}));
+      svg.appendChild(svgEl('text',{x:L-8,y:y(t)+4,'text-anchor':'end'},(Math.round(t*100)/100)+' kW'));
+    }
+    for(h=0;h<24;h+=3)svg.appendChild(svgEl('text',{x:x(h),y:H-8,'text-anchor':'middle'},hourLabel(h)));
+    function path(vals,close){
+      var d='',pen=false,first=null,last=null;
+      vals.forEach(function(v,i){
+        if(v===null){if(close&&pen){d+='L'+x(last)+' '+y(0)+' L'+x(first)+' '+y(0)+' Z '}pen=false;return}
+        d+=(pen?'L':'M')+x(i)+' '+y(v)+' ';
+        if(!pen)first=i;pen=true;last=i;
+      });
+      if(close&&pen)d+='L'+x(last)+' '+y(0)+' L'+x(first)+' '+y(0)+' Z';
+      return d;
+    }
+    svg.appendChild(svgEl('path',{d:path(sg,true),fill:'var(--sun)','class':'area',style:'opacity:.22'}));
+    svg.appendChild(svgEl('path',{d:path(sg,false),stroke:'var(--sun)','class':'actual'}));
+    svg.appendChild(svgEl('path',{d:path(sl,false),stroke:'var(--ink)','class':'actual',style:'stroke-dasharray:7 4'}));
+    for(h=0;h<24;h++){
+      [[sg,'Solar','var(--sun)'],[sl,'Home use','var(--ink)']].forEach(function(s){
+        if(s[0][h]===null)return;
+        var c=svgEl('circle',{cx:x(h),cy:y(s[0][h]),r:3,fill:s[2]});
+        c.appendChild(svgEl('title',{},hourLabel(h)+' - '+s[1]+': '+r2(s[0][h])+' kW average ('+si[h]+(si[h]===1?' day':' days')+')'));
+        svg.appendChild(c);
+      });
+    }
+    var nd=keys.filter(function(key){return D[key].h}).length;
+    $('profNote').textContent='Average power in each hour across '+nd+(nd===1?' day':' days')+' with hourly readings. Where the solar line sits above the home line, the extra is exported.';
+  }
+  function drawDays(keys){
+    var svg=$('dayChart'),D=days();
+    if(!keys.length){placeholder(svg,'Upload an export to see it.');$('dayNote').textContent='';return}
+    var show=keys.slice(-31);
+    var cats=show.map(function(k){return String(+k.slice(8))});
+    var used=show.map(function(k){return Math.max(0,r2(D[k].g-D[k].e))}),ex=show.map(function(k){return D[k].e}),use=show.map(function(k){return D[k].l});
+    bars(svg,cats,[{segs:[{name:'Solar used at home',color:'var(--sun)',vals:used},{name:'Exported',color:'var(--sun2)',vals:ex}]}],function(v){return nf0.format(v)+' kWh'},
+      [{name:'Home use',color:'var(--ink)',vals:use}]);
+    var part=show.filter(function(k){return D[k].n<24}).length;
+    $('dayNote').textContent=(keys.length>31?'Showing the latest 31 days. ':'')+'Bar height is what the panels made that day.'+(part?' '+part+(part===1?' day has':' days have')+' fewer than 24 hourly readings, so '+(part===1?'it is':'they are')+' part days.':'');
+  }
+  function drawInv(){
+    var D=days(),all=Object.keys(D);
+    var months=invMonths(),sel=$('invMonth');
+    $('invEmpty').hidden=all.length>0;$('invBody').hidden=all.length===0;
+    sel.textContent='';
+    var o=document.createElement('option');o.value='all';o.textContent='All uploaded days';sel.appendChild(o);
+    months.forEach(function(m){var op=document.createElement('option');op.value=m;op.textContent=monthLabel(m);sel.appendChild(op)});
+    if(invSel!=='all'&&months.indexOf(invSel)<0)invSel=months.length?months[0]:'all';
+    if(!invSel)invSel=months.length?months[0]:'all';
+    sel.value=invSel;
+    if(!all.length)return;
+    var keys=invKeys(),S={g:0,l:0,i:0,e:0},best=null,full=0,base=[],nFull=0,kFull=0;
+    var r=latestRates(sorted()),need=r.exp>0?r.day/(r.exp/100):0;
+    keys.forEach(function(k){
+      var d=D[k];S.g+=d.g;S.l+=d.l;S.i+=d.i;S.e+=d.e;
+      if(!best||d.g>best.g)best={k:k,g:d.g};
+      if(d.h){var v=[1,2,3,4].map(function(h){return d.h.l[h]});if(v.every(function(z){return z!==null&&z!==undefined}))base.push(avg(v))}
+      if(d.n>=24){nFull++;if(d.e>=need)kFull++}
+    });
+    var self=Math.max(0,S.g-S.e);
+    var k1=function(v){return (v<100?(Math.round(v*10)/10):nf0.format(v))+' kWh'};
+    $('iv1').textContent=k1(S.g);$('iv1s').textContent=keys.length+(keys.length===1?' day, ':' days, ')+(Math.round(S.g/keys.length*10)/10)+' kWh a day';
+    $('iv2').textContent=k1(S.l);$('iv2s').textContent='imported '+nf0.format(S.i)+' kWh, exported '+nf0.format(S.e)+' kWh';
+    $('iv3').textContent=S.l>0?Math.round(self/S.l*100)+'%':'-';
+    $('iv4').textContent=S.g>0?Math.round(self/S.g*100)+'%':'-';
+    if(base.length){var b=avg(base)*1000;$('iv5').textContent=nf0.format(b)+' W';$('iv5s').textContent='average home use 1am to 5am, '+base.length+(base.length===1?' night':' nights')}
+    else{$('iv5').textContent='-';$('iv5s').textContent='needs hourly rows covering 1am to 5am'}
+    $('iv6').textContent=nFull?kFull+' of '+nFull:'-';
+    $('iv6s').textContent=nFull?('full days exporting at least '+(Math.round(need*10)/10)+' kWh, enough to cover the daily charge'):'needs at least one full day';
+    drawProfile(keys);drawDays(keys);
+    var f=$('invFill');
+    f.disabled=invSel==='all'||!keys.length;
+    f.textContent=invSel==='all'?'Choose a month to use its totals in the form':'Use '+monthLabel(invSel)+' totals in the form below';
+  }
+  function fillFromInv(){
+    if(invSel==='all')return;
+    var keys=invKeys(),D=days(),g=0,e=0,i=0;
+    keys.forEach(function(k){g+=D[k].g;e+=D[k].e;i+=D[k].i});
+    var dim=daysIn(invSel),full=keys.filter(function(k){return D[k].n>=24}).length;
+    if(demo){$('invFillMsg').textContent='Leave the example view to fill the real form.';return}
+    editing=null;$('formTitle').textContent='Add a month';$('cancelEdit').hidden=true;
+    var ex=data.entries.filter(function(en){return en.month===invSel})[0];
+    if(ex){startEdit(ex)}
+    $('fMonth').value=invSel;$('fGen').value=(Math.round(g*10)/10);$('fExp').value=(Math.round(Math.min(e,g)*10)/10);$('fImp').value=(Math.round(i*10)/10);
+    $('invFillMsg').textContent=(full<dim?'Only '+full+' of '+dim+' days are complete in the upload, so these totals will be low. Upload the rest first, or edit the figures by hand. ':'Filled from '+full+' of '+dim+' days. ')+'Add the bill and press Save month.';
+    $('entryForm').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  function clearInv(){
+    var b=$('invClear');
+    if(demo)return;
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sure? Click again';setTimeout(function(){b.dataset.sure='';b.textContent='Clear stored inverter data'},3500);return}
+    b.dataset.sure='';b.textContent='Clear stored inverter data';
+    data.days={};persist();render();$('invMsg').textContent='Inverter data cleared. Your monthly entries are untouched.';
+  }
+
   /* ---------- render ---------- */
   function render(){
     var c=cur(),list=sorted(),cs=list.map(calc),hasL=list.length>0;
     var kwp=num(c.config.systemKwp);
-    $('specs').textContent=(kwp>0?kwp+' kWp':'System size not set')+' (17 × Jinko 475W) · Sigenergy 6.0 SP2 (6 kW AC)';
+    $('specs').textContent=(kwp>0?kwp+' kWp':'System size not set')+(kwp>0?' ('+Math.round(kwp/0.475)+' × Jinko 475W)':'')+' · Sigenergy 6.0 SP2 (6 kW AC)';
     var pj=project(list,'all'),cost=pj.cost;
     var sv=cs.filter(function(x){return x.saving!==null}),sumSave=sum(sv.map(function(x){return x.saving}));
     var sumSol=sum(sv.map(function(x){return x.solar})),sumSw=sum(sv.map(function(x){return x.sw}));
@@ -624,7 +950,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     else if(pj.status==='never'){eta.textContent='Not on track yet';sub.textContent='Savings are not positive so far. Check the bills and rates.'}
     else if(pj.status==='far'){eta.textContent='20+ years';sub.textContent='At the current savings it takes more than 20 years.'}
     else{eta.textContent=monthLabel(pj.when);sub.textContent='About '+(pj.monthsLeft/12).toFixed(1)+' more years'+(pj.rough?', rough until 12 months of data.':'.')+(costsAwaiting(c)?' Based on costs entered so far.':'')}
-    $('basis').textContent=basis==='rates'?'Compares each month with last year’s electricity kWh at your current rates, plus last year’s gas bill. Takes retailer price changes out.':'Compares each month with the actual bill you paid in the same month last year, so a change of retailer is included in the saving.';
+    $('basis').textContent=basis==='rates'?'Compares each month with last year’s electricity kWh at your current rates, plus last year’s gas use at the gas rates saved with that month. Takes price changes out.':'Compares each month with the actual bill you paid in the same month last year, so a change of retailer is included in the saving.';
     document.querySelectorAll('[data-basis]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.basis===basis?'true':'false')});
 
     if(hasL){
@@ -648,7 +974,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
       ['t1s','t2s'].forEach(function(i){$(i).textContent=' '});
       $('t5s').textContent='kWh per kWp generated';$('t6s').textContent='estimate';
     }
-    drawPayback(list);drawSpend(list);drawUse(list);drawGen(list);drawSav(list);renderTable(list);fillInputs();
+    drawPayback(list);drawSpend(list);drawUse(list);drawGen(list);drawSav(list);drawInv();renderTable(list);fillInputs();
     $('demoBanner').hidden=!demo;
     $('demoLink').hidden=demo||hasL||Object.keys(data.baseline).length>0;
   }
@@ -701,7 +1027,8 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     list.forEach(function(e){var c=calc(e);if(c.saving!==null)run+=c.saving;rows.push({e:e,c:c,run:run})});
     rows.reverse().forEach(function(r){
       var row=tb.insertRow(),c=r.c;
-      row.insertCell().textContent=monthLabel(r.e.month);
+      var c0=row.insertCell();c0.textContent=monthLabel(r.e.month);
+      if(r.e.note){var nn=document.createElement('div');nn.className='note';nn.textContent=r.e.note;c0.appendChild(nn)}
       row.insertCell().textContent=kwh(c.gen);
       row.insertCell().textContent=c.selfPct!==null?Math.round(c.selfPct)+'%':'-';
       row.insertCell().textContent=c.indep!==null?Math.round(c.indep)+'%':'-';
@@ -734,11 +1061,13 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     $('fMonth').value=last?addMonths(last.month,1):defaultMonth();
     ['fGen','fExp','fImp','fEB','fGB'].forEach(function(i){$(i).value=''});
     $('fIR').value=(+r.imp).toFixed(2);$('fER').value=(+r.exp).toFixed(2);$('fDay').value=(+r.day).toFixed(2);
+    $('fGR').value=(+r.gasRate).toFixed(2);$('fGD').value=(+r.gasDay).toFixed(2);$('fNote').value='';
   }
   function startEdit(e){
     editing=e.month;var r=rates(e);
     $('fMonth').value=e.month;$('fGen').value=e.generated;$('fExp').value=e.exported;$('fImp').value=e.imported;
     $('fIR').value=r.imp;$('fER').value=r.exp;$('fDay').value=r.day;
+    $('fGR').value=r.gasRate;$('fGD').value=r.gasDay;$('fNote').value=e.note||'';
     $('fEB').value=has(e.elecBill)?e.elecBill:'';$('fGB').value=has(e.gasBill)?e.gasBill:'';
     $('formTitle').textContent='Edit '+monthLabel(e.month);$('cancelEdit').hidden=false;
     $('entryForm').scrollIntoView({behavior:'smooth',block:'center'});
@@ -754,7 +1083,9 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     var m=$('fMonth').value;
     if(!/^\d{4}-\d{2}$/.test(m)){formMsg('Pick a month.',true);return}
     var rec={month:m,generated:num($('fGen').value),exported:num($('fExp').value),imported:num($('fImp').value),
-      importRate:num($('fIR').value),exportRate:num($('fER').value),dailyRate:num($('fDay').value)};
+      importRate:num($('fIR').value),exportRate:num($('fER').value),dailyRate:num($('fDay').value),
+      gasRate:has($('fGR').value)?num($('fGR').value):DEF.gasRate,gasDaily:has($('fGD').value)?num($('fGD').value):DEF.gasDay};
+    var nt=$('fNote').value.trim();if(nt)rec.note=nt.slice(0,200);
     if(rec.exported>rec.generated){formMsg('Exported cannot be more than generated.',true);return}
     if($('fEB').value!=='')rec.elecBill=num($('fEB').value);
     if($('fGB').value!=='')rec.gasBill=num($('fGB').value);
@@ -770,7 +1101,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
   function saveCosts(){
     if(!guard(function(t){$('costMsg').textContent=t}))return;
     data.config.solarCost=num($('cSolar').value);data.config.plumbingCost=num($('cPlumb').value);
-    data.config.ovenCost=num($('cOven').value);data.config.systemKwp=has($('cKwp').value)?+$('cKwp').value:8.075;
+    data.config.ovenCost=num($('cOven').value);data.config.systemKwp=has($('cKwp').value)?+$('cKwp').value:7.6;
     $('costMsg').textContent='Saved.';persist();render();
   }
   function saveBase(){
@@ -791,6 +1122,12 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
   function hdr(extra){
     var h={'Authorization':'Bearer '+sync.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
     for(var k in (extra||{}))h[k]=extra[k];return h;
+  }
+  function serialise(d){
+    var copy={},k;for(k in d)copy[k]=d[k];
+    var days=d.days||{};copy.days='__DAYS__';
+    var lines=Object.keys(days).sort().map(function(key){return '  '+JSON.stringify(key)+':'+JSON.stringify(days[key])});
+    return JSON.stringify(copy,null,1).replace('"__DAYS__"','{'+(lines.length?'\n'+lines.join(',\n')+'\n ':'')+'}');
   }
   function b64enc(s){return btoa(unescape(encodeURIComponent(s)))}
   function b64dec(s){return decodeURIComponent(escape(atob(s.replace(/\s/g,''))))}
@@ -815,7 +1152,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     }catch(e){sMsg('Could not load from GitHub: '+((e&&e.message)||'network error'),true)}
   }
   async function putFile(retry){
-    var body={message:'Update '+sync.path+' ('+new Date().toISOString().slice(0,16).replace('T',' ')+')',content:b64enc(JSON.stringify(data,null,1))};
+    var body={message:'Update '+sync.path+' ('+new Date().toISOString().slice(0,16).replace('T',' ')+')',content:b64enc(serialise(data))};
     if(sync.sha)body.sha=sync.sha;
     var r=await fetch(ghUrl(),{method:'PUT',headers:hdr({'Content-Type':'application/json'}),body:JSON.stringify(body)});
     if((r.status===409||r.status===422)&&!retry){
@@ -845,7 +1182,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     $('sRepo').value=sync.repo;sMsg('Settings saved on this device.');pull(true);
   }
   function exportJson(){
-    var blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');
+    var blob=new Blob([serialise(data)],{type:'application/json'}),a=document.createElement('a');
     a.href=URL.createObjectURL(blob);a.download='solar-data.json';document.body.appendChild(a);a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);$('ioMsg').textContent='Exported.';
   }
@@ -887,8 +1224,13 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     data.baseline=JSON.parse(JSON.stringify(BASELINE_12));
     persist();render();$('ioMsg').textContent='Baseline loaded'+(ready()?' and saving to GitHub.':'.');
   });
-  $('demoOn').addEventListener('click',function(){demo=true;render()});
-  $('demoOff').addEventListener('click',function(){demo=false;render()});
+  $('invUp').addEventListener('click',function(){$('invFile').click()});
+  $('invFile').addEventListener('change',function(){var f=Array.prototype.slice.call(this.files);this.value='';if(f.length)uploadFiles(f)});
+  $('invMonth').addEventListener('change',function(){invSel=this.value;LS.set('solarTracker.invMonth',invSel);drawInv()});
+  $('invFill').addEventListener('click',fillFromInv);
+  $('invClear').addEventListener('click',clearInv);
+  $('demoOn').addEventListener('click',function(){demo=true;$('invMsg').textContent='';$('invFillMsg').textContent='';render()});
+  $('demoOff').addEventListener('click',function(){demo=false;$('invMsg').textContent='';$('invFillMsg').textContent='';render()});
 
   prefill();render();
   if(ready())pull(false);
