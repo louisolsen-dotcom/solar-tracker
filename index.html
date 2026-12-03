@@ -265,7 +265,15 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     <section class="panel">
       <h2 id="formTitle" style="margin-bottom:12px">Add a month</h2>
       <form id="entryForm">
-        <label>Month<input id="fMonth" type="month" required></label>
+        <div class="btnrow" style="margin:0 0 10px">
+          <button class="btn small" id="pdfBtn" type="button">Read a Power Edge bill (PDF)</button>
+          <input id="pdfFile" type="file" accept="application/pdf,.pdf" hidden>
+        </div>
+        <div id="pdfMsg" class="status" role="status" style="margin-bottom:10px"></div>
+        <div class="row">
+          <label>Month<input id="fMonth" type="month" required></label>
+          <label>Days in this bill (blank for the whole month)<input id="fDays" type="number" step="1" min="1" max="31" placeholder="whole month"></label>
+        </div>
         <div class="row">
           <label>Generated (kWh)<input id="fGen" type="number" step="0.1" min="0" required></label>
           <label>Exported (kWh)<input id="fExp" type="number" step="0.1" min="0" required></label>
@@ -454,32 +462,37 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     if(!b||!(has(b.elec)||has(b.gas)))return null;
     return{elec:num(b.elec),gas:num(b.gas),elecKwh:num(b.elecKwh),gasKwh:num(b.gasKwh)};
   }
+  /* Days covered by a bill. Blank or a full month means the whole calendar month. */
+  function entDays(e){var dim=daysIn(e.month),d=has(e.days)?Math.round(+e.days):dim;return(d>=1&&d<dim)?d:dim}
+  function scaleBase(b,f){return(!b||f===1)?b:{elec:b.elec*f,gas:b.gas*f,elecKwh:b.elecKwh*f,gasKwh:b.gasKwh*f}}
+  function getBaseE(e){return scaleBase(getBase(e.month),entDays(e)/daysIn(e.month))}
   function rates(e){return{imp:has(e.importRate)?+e.importRate:DEF.imp,exp:has(e.exportRate)?+e.exportRate:DEF.exp,day:has(e.dailyRate)?+e.dailyRate:DEF.day,gasRate:has(e.gasRate)?+e.gasRate:DEF.gasRate,gasDay:has(e.gasDaily)?+e.gasDaily:DEF.gasDay}}
   function latestRates(list){return list.length?rates(list[list.length-1]):{imp:DEF.imp,exp:DEF.exp,day:DEF.day,gasRate:DEF.gasRate,gasDay:DEF.gasDay}}
   /* Last year's usage priced at a month's own saved rates. Gas falls back to the old dollar figure if no gas kWh. */
   function repriced(b,r,days){return b.elecKwh*r.imp/100+r.day*days+(b.gasKwh>0?b.gasKwh*r.gasRate/100+r.gasDay*days:b.gas)}
   function thisBill(e){
-    var r=rates(e),est=num(e.imported)*r.imp/100+r.day*daysIn(e.month)-num(e.exported)*r.exp/100;
+    var r=rates(e),est=num(e.imported)*r.imp/100+r.day*entDays(e)-num(e.exported)*r.exp/100;
     var elec=has(e.elecBill)?num(e.elecBill):est,gas=has(e.gasBill)?num(e.gasBill):0;
     return{elec:elec,gas:gas,total:elec+gas,estimated:!has(e.elecBill)};
   }
   function lyBill(m){var b=getBase(m);return b?b.elec+b.gas:null}
+  function lyBillE(e){var b=getBaseE(e);return b?b.elec+b.gas:null}
   function noUpgrade(e){
-    var b=getBase(e.month);if(!b)return null;
-    return repriced(b,rates(e),daysIn(e.month));
+    var b=getBaseE(e);if(!b)return null;
+    return repriced(b,rates(e),entDays(e));
   }
-  function wasFor(e){return basis==='rates'?noUpgrade(e):lyBill(e.month)}
+  function wasFor(e){return basis==='rates'?noUpgrade(e):lyBillE(e)}
   function calc(e){
     var gen=num(e.generated),exp=Math.min(num(e.exported),gen),imp=num(e.imported),r=rates(e);
     var self=Math.max(0,gen-exp),b=thisBill(e),was=wasFor(e);
     var solar=self*r.imp/100+exp*r.exp/100;
     var saving=was!==null?was-b.total:null;
-    var base=getBase(e.month);
+    var base=getBaseE(e);
     return{gen:gen,exp:exp,imp:imp,self:self,bill:b,was:was,solar:solar,saving:saving,
       sw:saving!==null?saving-solar:null,
       selfPct:gen>0?self/gen*100:null,
       indep:(self+imp)>0?self/(self+imp)*100:null,
-      base:base,ly:lyBill(e.month),nou:noUpgrade(e)};
+      base:base,ly:lyBillE(e),nou:noUpgrade(e)};
   }
   function costFor(w){
     var c=cur().config;
@@ -642,8 +655,8 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     var lr=latestRates(list);
     for(i=0;i<12;i++){
       var m=addMonths(start,i),mm=+m.slice(5);cats.push(MN[mm-1]);
-      ly.push(lyBill(m));
       var e=byM[m];
+      ly.push(e?lyBillE(e):lyBill(m));
       if(e){now.push(thisBill(e).total);nou.push(noUpgrade(e))}
       else{now.push(null);var b=getBase(m);nou.push(b?repriced(b,lr,daysIn(m)):null)}
     }
@@ -661,8 +674,8 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     list.forEach(function(e){byM[e.month]=e});
     for(var i=0;i<12;i++){
       var m=addMonths(start,i);cats.push(MN[+m.slice(5)-1]);
-      var b=getBase(m);le.push(b?b.elecKwh:null);lg.push(b?b.gasKwh:null);
-      var e=byM[m],c=e?calc(e):null;se.push(c?c.self:null);im.push(c?c.imp:null);
+      var e=byM[m],b=e?getBaseE(e):getBase(m);le.push(b?b.elecKwh:null);lg.push(b?b.gasKwh:null);
+      var c=e?calc(e):null;se.push(c?c.self:null);im.push(c?c.imp:null);
     }
     bars(svg,cats,[
       {segs:[{name:'Last year: electricity',color:'var(--past)',vals:le},{name:'Last year: gas',color:'var(--tank)',vals:lg}]},
@@ -682,6 +695,126 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     bars(svg,cats,[{segs:[{name:'Solar',color:'var(--sun)',vals:l.map(function(e){return calc(e).solar})},{name:'Gas switch',color:'var(--tank)',vals:l.map(function(e){return calc(e).sw})}]}],money);
   }
 
+
+
+  /* ---------- Power Edge invoice (PDF) reader ---------- */
+  var pdfLoading=null;
+  function loadPdfJs(){
+    if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+    if(pdfLoading)return pdfLoading;
+    var base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    pdfLoading=new Promise(function(res,rej){
+      var sc=document.createElement('script');
+      sc.src=base+'pdf.min.js';sc.crossOrigin='anonymous';
+      sc.onload=function(){
+        var L=window.pdfjsLib;if(!L){rej(new Error('The PDF reader did not start.'));return}
+        L.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';res(L);
+      };
+      sc.onerror=function(){pdfLoading=null;rej(new Error('Could not load the PDF reader. Check your connection.'))};
+      document.head.appendChild(sc);
+    });
+    return pdfLoading;
+  }
+  /* Text of every page as lines, joined left to right. Nothing leaves the browser. */
+  async function pdfLines(file){
+    var L=await loadPdfJs(),buf=await file.arrayBuffer();
+    var pdf=await L.getDocument({data:buf}).promise,out=[];
+    for(var p=1;p<=pdf.numPages;p++){
+      var page=await pdf.getPage(p),tc=await page.getTextContent(),items=[];
+      tc.items.forEach(function(it){if(it.str&&it.str.trim())items.push({x:it.transform[4],y:it.transform[5],s:it.str})});
+      items.sort(function(a,b){return b.y-a.y||a.x-b.x});
+      var line=[],ly=null;
+      var flush=function(){
+        if(!line.length)return;
+        line.sort(function(a,b){return a.x-b.x});
+        out.push(line.map(function(i){return i.s}).join(' ').replace(/\s+/g,' ').trim());line=[];
+      };
+      items.forEach(function(it){if(ly!==null&&Math.abs(it.y-ly)>3)flush();ly=it.y;line.push(it)});
+      flush();
+    }
+    return out;
+  }
+  function toIso(s){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);return m?m[3]+'-'+pad2(m[2])+'-'+pad2(m[1]):null}
+  function isoDays(a,b){
+    var t=function(x){return Date.UTC(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10))};
+    return Math.round((t(b)-t(a))/864e5);
+  }
+  function shortDate(iso){return +iso.slice(8,10)+' '+MN[+iso.slice(5,7)-1]}
+  var CHARGE_RE=/^(.*?)\s*(\d{1,2}\/\d{1,2}\/\d{4})\s+to\s+(\d{1,2}\/\d{1,2}\/\d{4})\s+(-?[\d,]*\.?\d+)\s*(kWh|days?)\s*x\s*\$\s*(-?[\d.]+)\s*=\s*(-|\()?\s*\$\s*(-?[\d,]*\.?\d+)/i;
+  function parsePowerEdge(lines){
+    var text=lines.join('\n');
+    if(!/power\s*edge|poweredge/i.test(text))return{err:'That does not look like a Power Edge invoice.'};
+    var energy=[],levy=[],daily=[],exp=[],minS=null,maxE=null;
+    lines.forEach(function(ln){
+      var m=CHARGE_RE.exec(ln);if(!m)return;
+      var d=(m[1]||'').trim(),s=toIso(m[2]),e=toIso(m[3]);if(!s||!e)return;
+      var q=parseFloat(m[4].replace(/,/g,'')),rate=Math.abs(parseFloat(m[6])),amt=Math.abs(parseFloat(m[8].replace(/,/g,'')));
+      if(!isFinite(q)||!isFinite(rate)||!isFinite(amt))return;
+      if(!minS||s<minS)minS=s;
+      if(!maxE||e>maxE)maxE=e;
+      var rec={q:q,rate:rate,amt:amt};
+      if(/^days?$/i.test(m[5])||/daily|supply\s*charge|fixed/i.test(d))daily.push(rec);
+      else if(/levy/i.test(d))levy.push(rec);
+      else if(/export|solar|credit|feed|buy.?back/i.test(d))exp.push(rec);
+      else energy.push(rec);
+    });
+    if(!energy.length)return{err:'I could not find the usage charges on that invoice.'};
+    var kwhIn=sum(energy.map(function(r){return r.q}));
+    var gst=/EXCLUDING\s+GST/i.test(text)?1.15:1;
+    var wavg=function(a){var q=sum(a.map(function(r){return r.q}));return q>0?sum(a.map(function(r){return r.q*r.rate}))/q:0};
+    var impExcl=wavg(energy)+(levy.length?wavg(levy):0);
+    var dayN=sum(daily.map(function(r){return r.q}));
+    var billDays=dayN>0?Math.round(dayN):isoDays(minS,maxE)+1;
+    var out={
+      month:maxE.slice(0,7),start:minS,end:maxE,days:billDays,
+      kwhIn:Math.round(kwhIn*100)/100,
+      impRate:Math.round(impExcl*gst*10000)/100,
+      dailyRate:daily.length?Math.round(wavg(daily)*gst*100)/100:null,
+      kwhOut:exp.length?Math.round(sum(exp.map(function(r){return r.q}))*100)/100:0,
+      hasExport:exp.length>0,
+      expRate:exp.length?Math.round(wavg(exp)*10000)/100:null,
+      notes:[]
+    };
+    var tm=/Total\s+Including\s+GST\s*\$?\s*(-?[\d,]*\.\d\d)/i.exec(text)||/New\s+Total\s+Charges\s*\$?\s*(-?[\d,]*\.\d\d)/i.exec(text);
+    out.total=tm?parseFloat(tm[1].replace(/,/g,'')):null;
+    var tx=/Total\s+EXCLUDING\s+GST\s*\$?\s*(-?[\d,]*\.\d\d)/i.exec(text);
+    if(tx){
+      var calc=sum(energy.concat(levy,daily).map(function(r){return r.amt}))-sum(exp.map(function(r){return r.amt})),pr=parseFloat(tx[1].replace(/,/g,''));
+      if(Math.abs(calc-pr)>0.06)out.notes.push('The charges I found add up to $'+calc.toFixed(2)+' but the invoice says $'+pr.toFixed(2)+' before GST, so something may be missing. Check the figures against the PDF.');
+    }
+    return out;
+  }
+  async function readBill(file){
+    var msg=$('pdfMsg');
+    if(demo){msg.className='status err';msg.textContent='Leave the example view to read your own bill.';return}
+    msg.className='status';msg.textContent='Reading...';
+    var r;
+    try{r=parsePowerEdge(await pdfLines(file))}
+    catch(e){
+      var em=(e&&e.message)||'';
+      msg.className='status err';
+      msg.textContent=/password/i.test((e&&e.name)+' '+em)?'That PDF is password protected. Open it, save a copy without the password, and try again.':(/invalid pdf|missing pdf|unexpected server/i.test(em)?'That file does not look like a PDF I can read.':(em||'I could not read that PDF.'));
+      return;
+    }
+    if(r.err){msg.className='status err';msg.textContent=r.err;return}
+    editing=null;$('formTitle').textContent='Add a month';$('cancelEdit').hidden=true;
+    var dim=daysIn(r.month);
+    $('fMonth').value=r.month;
+    $('fDays').value=r.days<dim?r.days:'';
+    $('fImp').value=r.kwhIn;
+    $('fIR').value=r.impRate.toFixed(2);
+    if(r.dailyRate!==null)$('fDay').value=r.dailyRate.toFixed(2);
+    $('fExp').value=r.kwhOut;
+    if(r.hasExport&&r.expRate!==null)$('fER').value=r.expRate.toFixed(2);
+    $('fEB').value=r.total!==null?r.total:'';
+    var notes=r.notes.slice();
+    if(!r.hasExport)notes.push('No export line on the invoice, so exported is set to 0. Change it if you exported power.');
+    if(r.hasExport)notes.push('Check the export rate and whether any credit was carried forward instead of taken off the bill.');
+    if(data.entries.some(function(e){return e.month===r.month}))notes.push('You already have an entry for '+monthLabel(r.month)+'; saving will replace it.');
+    msg.className='status'+(r.notes.length&&/add up/.test(r.notes[0])?' err':'');
+    msg.textContent='Read '+shortDate(r.start)+' to '+shortDate(r.end)+' '+r.end.slice(0,4)+' ('+r.days+' days): '+r.kwhIn+' kWh imported'+(r.total!==null?', '+(r.total<0?'-$'+(-r.total).toFixed(2):'$'+r.total.toFixed(2))+' with GST':'')+'. Add the generated kWh from your inverter, check the figures, then press Save month. '+notes.join(' ');
+    $('entryForm').scrollIntoView({behavior:'smooth',block:'center'});
+  }
 
   /* ---------- inverter data (Sigen export) ---------- */
   var invSel=LS.get('solarTracker.invMonth')||'';
@@ -964,7 +1097,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
       $('t4').textContent=g>0?Math.round(s/g*100)+'%':'-';
       $('t5').textContent=kwp>0?nf0.format(g/kwp):'-';
       $('t5s').textContent=kwp>0?('kWh per kWp over '+list.length+(list.length===1?' month':' months')+'; latest month '+nf0.format(lc.gen/kwp)):'Set the system size under costs';
-      var gasKg=sum(list.map(function(e){var b=getBase(e.month);return(b&&!has(e.gasBill))?b.gasKwh*KG_GAS:0}));
+      var gasKg=sum(list.map(function(e){var b=getBaseE(e);return(b&&!has(e.gasBill))?b.gasKwh*KG_GAS:0}));
       var elKg=g*KG_ELEC,tot=gasKg+elKg;
       $('t6').textContent=tot>=1000?(tot/1000).toFixed(2)+' t':nf0.format(tot)+' kg';
       $('t6s').textContent='gas '+nf0.format(gasKg)+' kg + solar '+nf0.format(elKg)+' kg (estimate)';
@@ -1027,7 +1160,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     list.forEach(function(e){var c=calc(e);if(c.saving!==null)run+=c.saving;rows.push({e:e,c:c,run:run})});
     rows.reverse().forEach(function(r){
       var row=tb.insertRow(),c=r.c;
-      var c0=row.insertCell();c0.textContent=monthLabel(r.e.month);
+      var c0=row.insertCell();c0.textContent=monthLabel(r.e.month)+(entDays(r.e)<daysIn(r.e.month)?' ('+entDays(r.e)+' days)':'');
       if(r.e.note){var nn=document.createElement('div');nn.className='note';nn.textContent=r.e.note;c0.appendChild(nn)}
       row.insertCell().textContent=kwh(c.gen);
       row.insertCell().textContent=c.selfPct!==null?Math.round(c.selfPct)+'%':'-';
@@ -1059,13 +1192,13 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
   function prefill(){
     var last=sorted().pop(),r=last?rates(last):DEF;
     $('fMonth').value=last?addMonths(last.month,1):defaultMonth();
-    ['fGen','fExp','fImp','fEB','fGB'].forEach(function(i){$(i).value=''});
+    ['fGen','fExp','fImp','fEB','fGB','fDays'].forEach(function(i){$(i).value=''});
     $('fIR').value=(+r.imp).toFixed(2);$('fER').value=(+r.exp).toFixed(2);$('fDay').value=(+r.day).toFixed(2);
     $('fGR').value=(+r.gasRate).toFixed(2);$('fGD').value=(+r.gasDay).toFixed(2);$('fNote').value='';
   }
   function startEdit(e){
     editing=e.month;var r=rates(e);
-    $('fMonth').value=e.month;$('fGen').value=e.generated;$('fExp').value=e.exported;$('fImp').value=e.imported;
+    $('fMonth').value=e.month;$('fDays').value=has(e.days)?e.days:'';$('fGen').value=e.generated;$('fExp').value=e.exported;$('fImp').value=e.imported;
     $('fIR').value=r.imp;$('fER').value=r.exp;$('fDay').value=r.day;
     $('fGR').value=r.gasRate;$('fGD').value=r.gasDay;$('fNote').value=e.note||'';
     $('fEB').value=has(e.elecBill)?e.elecBill:'';$('fGB').value=has(e.gasBill)?e.gasBill:'';
@@ -1086,6 +1219,7 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
       importRate:num($('fIR').value),exportRate:num($('fER').value),dailyRate:num($('fDay').value),
       gasRate:has($('fGR').value)?num($('fGR').value):DEF.gasRate,gasDaily:has($('fGD').value)?num($('fGD').value):DEF.gasDay};
     var nt=$('fNote').value.trim();if(nt)rec.note=nt.slice(0,200);
+    if($('fDays').value!==''){var dv=Math.round(+$('fDays').value);if(dv>=1&&dv<daysIn(m))rec.days=dv}
     if(rec.exported>rec.generated){formMsg('Exported cannot be more than generated.',true);return}
     if($('fEB').value!=='')rec.elecBill=num($('fEB').value);
     if($('fGB').value!=='')rec.gasBill=num($('fGB').value);
@@ -1224,6 +1358,8 @@ details summary{cursor:pointer;font-family:var(--head);font-weight:600}
     data.baseline=JSON.parse(JSON.stringify(BASELINE_12));
     persist();render();$('ioMsg').textContent='Baseline loaded'+(ready()?' and saving to GitHub.':'.');
   });
+  $('pdfBtn').addEventListener('click',function(){$('pdfFile').click()});
+  $('pdfFile').addEventListener('change',function(){var f=this.files&&this.files[0];this.value='';if(f)readBill(f)});
   $('invUp').addEventListener('click',function(){$('invFile').click()});
   $('invFile').addEventListener('change',function(){var f=Array.prototype.slice.call(this.files);this.value='';if(f.length)uploadFiles(f)});
   $('invMonth').addEventListener('change',function(){invSel=this.value;LS.set('solarTracker.invMonth',invSel);drawInv()});
